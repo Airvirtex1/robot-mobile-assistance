@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# C / C++ / CMake / firmware
+build/
+cmake-build-*/
+*.o
+*.elf
+*.bin
+*.hex
+*.map
+
+# ROS 2 (colcon)
+install/
+log/
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+*.key
+
+# Claude Code (local)
+.claude/settings.local.json
