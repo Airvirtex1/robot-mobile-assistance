@@ -126,6 +126,19 @@ OpenCR — firmware : rampes d'accélération, watchdog (arrêt après 500 ms sa
 - `.venv` : NumPy 1.26.4 (le conflit NumPy 2 vu sur les photos est résolu), OpenCV 4.8.0, **ONNX Runtime 1.23.2 en CPU uniquement** (le GPU n'est pas utilisé pour la détection).
 - Voix : mot d'éveil `jetson`. Les logs du 30/10 montrent beaucoup de phrases mal reconnues (« banana about », « the map knife »…) : **le STT Vosk anglais à petite grammaire est peu fiable** dans la pièce.
 
+### Tests fonctionnels de View360 v4 (2026-12-02, robot sur un bureau, sans moteurs)
+| Fonction | Résultat | Remarques |
+|----------|----------|-----------|
+| Démarrage | ✅ `run.sh --check` : tout est installé | Au lancement, View360 **active son hotspot `View360-Robot` et coupe le Wi-Fi courant** (page web pour téléphone activée) |
+| LiDAR | ✅ 10,8 Hz, scan cohérent | |
+| Caméra + détection | ✅ Personne ~12/s, visage ~35/s, personne placée sur la carte (caméra + LiDAR) | Tout sur CPU : **~390 % de CPU** pour le processus |
+| Gestes | ✅ À 2-3 m : STOP, follow me, come here → missions lancées | ❌ De près, mains hors cadre (C270 55°). ⚠️ Les missions partent **même moteurs coupés** : danger si on rebranche sur un bureau |
+| Moteurs / conduite | ❌ Non testé | Un Dynamixel débranché (outil nécessaire), OpenCR lit **0,0 V** de batterie |
+| Haut-parleur | ✅ Après rebranchement physique (carte KT USB) | |
+| Micro | ⚠️ La carte KT USB n'a pas de micro (silence). **Corrigé :** `voice.stt.input_device = "C270"` (micro de la webcam) | Sauvegarde : `config/settings.json.bak-2026-12-02` |
+| Commande vocale | ⚠️ Chaîne complète OK (« jetson, hello » → réponse vocale) | **STT Vosk small-en peu fiable** : mot d'éveil raté 2 fois sur 3, phrases déformées → Whisper + micro dédié + LLM en V2 |
+| Écran | ⚠️ L'interface déborde de l'écran 1024×600 au démarrage | Le plein écran (F11) est à essayer |
+
 ## 8. Reste à vérifier sur le robot
 
 - [x] Modèle de la Jetson, mémoire, JetPack, Ubuntu → §7
@@ -134,5 +147,6 @@ OpenCR — firmware : rampes d'accélération, watchdog (arrêt après 500 ms sa
 - [ ] État de la batterie et autonomie réelle
 - [ ] Structure : dimensions et emprise au sol, masse, hauteur de l'écran, de la caméra et du LiDAR ; stabilité au freinage
 - [ ] Rôle de la Raspberry Pi : présente sur le châssis ? branchée ?
-- [ ] Lancement complet de `bash run.sh` sur la Jetson : ce qui fonctionne et ce qui échoue
+- [x] Lancement de View360 sur la Jetson et tests fonctionnels → §7
+- [ ] Rebrancher le Dynamixel, vérifier la batterie (OpenCR à 0,0 V), puis tester conduite, SLAM et navigation **au sol**
 - [x] Historique git de la V1 : récupéré depuis le robot (9 commits, v4.0.0) → §7
