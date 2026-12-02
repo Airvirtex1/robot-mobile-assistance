@@ -9,6 +9,7 @@ Projet de stage à l'UGM (démarré le 2026-12-01) : conception et développemen
 ```
 .
 ├── docs/
+│   ├── audit-v1.md   # État des lieux de la V1 (View360)
 │   ├── specs/        # Cahier des charges, objectifs, exigences
 │   └── decisions/    # Décisions techniques (ADR)
 └── README.md
