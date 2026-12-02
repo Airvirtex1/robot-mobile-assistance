@@ -1,6 +1,6 @@
 # Cahier des charges — Robot mobile d'assistance
 
-> **Version 0.1 du 2026-12-01 (brouillon)** : rédigée avant l'audit de la V1. Les valeurs chiffrées sont des **propositions à valider** avec le tuteur.
+> **Version 0.2 du 2026-12-02 (brouillon)** : intègre l'audit de la V1 sur la base du code et de la documentation (pas encore testé sur le robot). Les valeurs chiffrées sont des **propositions à valider** avec le tuteur.
 > Priorités au format MoSCoW : **M** = indispensable (Must), **S** = important (Should), **C** = souhaitable (Could), **W** = pas dans cette version (Won't).
 > Voir aussi : [Objectifs](objectifs.md)
 
@@ -21,18 +21,16 @@ L'UGM possède un robot mobile V1 avec une structure logicielle établie. Le sta
 - *À confirmer :* nombre d'étages, ascenseurs, couverture Wi-Fi, accès réseau autorisé pour le robot
 
 ## 2. État de l'existant (V1)
-| Élément | Matériel identifié | Modèle | Rôle supposé |
-|---------|-------------------|--------|--------------|
-| Calcul principal | Carte NVIDIA | *à identifier* (Jetson ?) | Vision, IA, interaction |
-| Calcul secondaire | Raspberry Pi | *à identifier* | *à identifier* (lien ROS / LiDAR ?) |
-| Contrôle bas niveau | OpenCR (ROBOTIS) | — | Pilotage moteurs, IMU (hypothèse) |
-| Propulsion | Moteurs | *à identifier* (Dynamixel ?) | Déplacement différentiel (hypothèse) |
-| Perception | LiDAR | *à identifier* | Cartographie, localisation, obstacles |
-| Perception | Caméra | *à identifier* | Détection / reconnaissance des personnes |
-| Interaction | Écran, enceintes | *à identifier* | Interface visuelle et vocale |
-| Logiciel | Structure établie | *à auditer* | ROS 2 ? version ? |
+Détail complet : [audit de la V1](../audit-v1.md).
 
-**À faire :** un audit complet de la V1 (inventaire, schéma d'architecture, fonctions qui marchent et défauts connus), dans `docs/audit-v1.md`.
+La V1 (« View360 ») est un **TurtleBot3 Burger** (OpenCR + 2 Dynamixel XL430 + LiDAR LDS-02) piloté par une **NVIDIA Jetson** (modèle à identifier). Il porte une caméra, un écran, un micro et un haut-parleur USB. La Raspberry Pi d'origine n'est pas utilisée par le logiciel.
+Le logiciel est une application Python maison **sans ROS**. Elle propose déjà : SLAM 2D, navigation sur carte, lieux nommés, suivi de personne, détection de visages et de personnes, gestes, commande vocale en anglais à grammaire fixe, interface sur l'écran et sur téléphone, simulateur et 80 tests.
+
+**Ce qui manque pour la V2 :**
+- la reconnaissance des personnes (seulement de la détection aujourd'hui) ;
+- l'interaction par LLM, en français ;
+- une navigation à l'échelle d'un bâtiment ;
+- un déploiement validé sur la Jetson.
 
 ## 3. Exigences fonctionnelles
 
@@ -87,7 +85,7 @@ L'UGM possède un robot mobile V1 avec une structure logicielle établie. Le sta
 ## 4. Exigences non fonctionnelles
 | ID | Catégorie | Exigence (valeurs proposées, *à valider*) | Priorité |
 |----|-----------|--------------------------------------------|----------|
-| ENF1 | Sécurité | Vitesse limitée (≤ 0,5 m/s, et moins près des personnes) ; arrêt d'urgence physique accessible ; arrêt immédiat en cas d'obstacle proche | M |
+| ENF1 | Sécurité | Vitesse limitée (≤ 0,5 m/s, et moins près des personnes ; ≤ 0,22 m/s de toute façon sur le Burger) ; arrêt d'urgence physique accessible ; arrêt immédiat en cas d'obstacle proche | M |
 | ENF2 | Sécurité | Ne jamais approcher les escaliers ni les zones interdites (zones exclues de la carte) | M |
 | ENF3 | Données personnelles | Respect du RGPD : données biométriques (art. 9) traitées **avec consentement explicite**, de préférence **en local**, avec durée de conservation définie, droit d'effacement et information des personnes | M |
 | ENF4 | Performance | Latence perçue de réponse vocale < 3 s ; reconnaissance d'une personne en < 1 s | S |
@@ -98,6 +96,8 @@ L'UGM possède un robot mobile V1 avec une structure logicielle établie. Le sta
 
 ## 5. Contraintes
 - **Matériel** : réutiliser le matériel de la V1 (ajouts possibles selon le budget, *à confirmer*)
+- **Plateforme** : le TurtleBot3 Burger plafonne à **0,22 m/s** (un piéton marche à ~1,2 m/s) et mesure ~19 cm de haut. Cela limite fortement l'accompagnement (EF2) et l'ergonomie de l'écran, de la caméra et du micro. Une ADR tranchera entre garder ce châssis et changer de base.
+- **Architecture logicielle** : la V1 n'utilise pas ROS. Le choix entre garder la pile maison et migrer vers ROS 2 + Nav2 fera l'objet d'une ADR.
 - **Calcul embarqué** : la puissance de la carte NVIDIA limite la taille des modèles exécutés en local (LLM, vision)
 - **Choix du LLM** : en local (confidentialité, pas de dépendance au réseau, mais modèle plus petit) ou en API cloud (meilleure qualité, mais réseau, coût et données envoyées à l'extérieur). Le choix sera fait dans une ADR.
 - **Durée** : celle du stage *(dates de fin à préciser)*
@@ -122,9 +122,11 @@ L'UGM possède un robot mobile V1 avec une structure logicielle établie. Le sta
 | J5 — Intégration | Scénario complet, supervision, tests en conditions réelles | EF5, toutes |
 
 ## 8. Questions ouvertes
-- [ ] Code et documentation de la V1 : où les récupérer ? Rapport du stagiaire précédent ?
-- [ ] Modèles exacts : carte NVIDIA, Raspberry Pi, LiDAR, moteurs, caméra, batterie
-- [ ] Rôle actuel de chaque carte et stack logicielle (ROS 2 ? quelle distribution ?)
+- [x] Code et documentation de la V1 : récupérés le 2026-12-02 → [audit](../audit-v1.md)
+- [ ] Historique git de la V1 et contact du stagiaire précédent ?
+- [ ] Modèles exacts restants : Jetson (+ JetPack), caméra, écran, micro et enceintes, batterie. Connus : LDS-02, Dynamixel XL430, OpenCR 1.0, Burger
+- [ ] Garde-t-on le châssis Burger ou un budget est-il prévu pour une base plus rapide et plus haute ?
+- [x] Stack logicielle : Python maison, sans ROS. Rôle de la Raspberry Pi : aucun dans le code → vérifier sur le robot
 - [ ] Bâtiment : étages, ascenseurs, zones autorisées, Wi-Fi
 - [ ] Base de données des personnes : qui est enregistré, et qui est responsable du traitement RGPD à l'école (DPO) ?
 - [ ] LLM local ou cloud : contraintes de l'école sur l'envoi de données à l'extérieur
@@ -135,3 +137,4 @@ L'UGM possède un robot mobile V1 avec une structure logicielle établie. Le sta
 | Version | Date | Auteur | Modifications |
 |---------|------|--------|---------------|
 | 0.1 | 2026-12-01 | Matéo Repullès | Premier brouillon, avant l'audit de la V1 |
+| 0.2 | 2026-12-02 | Matéo Repullès | Intégration de l'audit de la V1 (existant, contraintes plateforme et architecture) |

@@ -31,3 +31,6 @@ Thumbs.db
 
 # Claude Code (local)
 .claude/settings.local.json
+
+# Archives (ex. export de la V1)
+*.zip
