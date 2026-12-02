@@ -16,8 +16,8 @@
 | mar 09/03 → lun 15/03 | **Lebaran** : Idulfitri (10-11/03) + cuti bersama (09, 12, 15/03) |
 | jeu 25/03, ven 26/03 | Cuti bersama (*à confirmer*) + Vendredi saint |
 
-> **Ramadan** (~08/02 → 09/03) : les horaires du campus peuvent être réduits pendant P4-P6. À vérifier avec le tuteur.
-> Fermetures propres à l'UGM (vacances universitaires) : *à demander*.
+> **Hypothèses retenues (2026-12-02), faute d'information :** aucun congé personnel ni fermeture propre à l'UGM ; **horaires normaux pendant le Ramadan** (~08/02 → 09/03). À réviser si de nouvelles informations arrivent.
+> Les créneaux quotidiens sont dans l'agenda Google « Travail » (9h-12h30, 13h30-14h40, 14h40-15h commit + note-stage), jours ci-dessus exclus.
 
 ## 1. Estimation de charge
 
