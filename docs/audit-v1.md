@@ -1,6 +1,6 @@
 # Audit de la V1 — « View360 »
 
-> Version 0.1 du 2026-12-02.
+> Version 0.2 du 2026-12-02 : ajout des relevés faits sur le robot (§7).
 > **Source :** l'archive Google Drive `02_00_View360` (code, documentation `View360_Documentation.docx`, logs, photos de septembre 2026).
 > Je l'ai extraite hors du dépôt, dans `~/Projets/UGM/V1-View360/`, sans son `.venv` Windows.
 > Audit fait **sur le code et la documentation uniquement** : rien n'a encore été testé sur le robot.
@@ -99,13 +99,40 @@ OpenCR — firmware : rampes d'accélération, watchdog (arrêt après 500 ms sa
 4. **ADR 0003 : LLM local sur la Jetson ou API cloud**, une fois le modèle de Jetson connu.
 5. Réutiliser les idées et les modules les plus solides de la V1 : firmware OpenCR, garde anti-collision, lieux nommés, suivi de personne, simulateur.
 
-## 7. À vérifier sur le robot
+## 7. Relevés sur le robot (2026-12-02, par SSH)
 
-- [ ] Modèle de la Jetson, mémoire, version de JetPack et d'Ubuntu (`cat /etc/nv_tegra_release`, `jtop`)
-- [ ] Version du firmware OpenCR flashé
-- [ ] Modèles de la caméra, de l'écran, du micro et des enceintes
+> Accès : câble USB entre le PC et la Jetson (mode *device* : Jetson en `192.168.55.1`), utilisateur `jetson205`, clé SSH. Le mot de passe est inconnu : pas de droits administrateur (sudo) pour l'instant.
+
+| Élément | Relevé | Conséquence |
+|---------|--------|-------------|
+| Calculateur | **Jetson Orin Nano 8 Go « Super »** (dev kit), 6 cœurs, 7,4 Gio de RAM | Assez pour un petit LLM quantifié (≤ 3-4 B) ou la reconnaissance faciale en local, pas pour un gros LLM (→ ADR 0003) |
+| Logiciel système | **JetPack 6.2** (L4T R36.4.3), Ubuntu 22.04.5, CUDA 12.6, Python 3.10, Docker installé, **pas de ROS** | Compatible ROS 2 Humble (→ ADR 0001) |
+| Mode d'alimentation | **15 W** (le mode « Super » MAXN/25 W n'est pas activé) | Performances IA bridées : à passer en 25 W (demande sudo) |
+| Stockage | Carte microSD de 28 Go, **88 % pleine (3,4 Go libres)**, dont 3 Go de cache dans `~/.cache` | Bloquant pour installer des modèles : nettoyer le cache, voire passer sur un SSD NVMe |
+| OpenCR | `/dev/opencr` → ttyACM0, **firmware view360-1.0**, moteurs détectés (logs du 25/09) | ✅ Firmware à jour |
+| LiDAR | `/dev/lidar` → ttyUSB0 (CP2102) | ✅ |
+| Caméra | **Logitech C270** (720p, micro intégré) | Champ de vision 55° ; qualité limite pour la reconnaissance à distance |
+| Audio | Carte **KT USB Audio** (sortie haut-parleur) + micro de la C270 | Micro de webcam peu adapté à un couloir bruyant |
+| Écran | Non identifié à distance | À relever sur place |
+| Réseau | Wi-Fi **UGM-Hotspot** (ouvert, 5 GHz), IP en DHCP. **Isolation entre clients** : SSH par Wi-Fi impossible depuis le PC | Travail par câble USB ; envisager le hotspot du robot ou Tailscale |
+| Groupes utilisateur | `sudo`, `dialout`, `video`, `audio`, `gpio`, `i2c` | Accès aux périphériques sans sudo |
+
+### Version du logiciel sur le robot
+- `~/View360` contient la **v4.0.0**, plus récente que l'archive auditée (v3.0.0). C'est un dépôt git de **9 commits du 25/09/2026**, un import de passation plus qu'un vrai historique.
+- Copie locale de référence : `~/Projets/UGM/V1-View360-robot/` (sans `.venv`).
+- Modifications non commitées sur le robot :
+  - `config/settings.json` : commande vocale activée, dernière carte `room205`, réglage miroir de la C270 ;
+  - nouveau fichier `maps/room205.objects.json` : objets détectés et placés sur la carte (canapé, lit…), une **fonction de la v4 absente de l'archive**.
+- `.venv` : NumPy 1.26.4 (le conflit NumPy 2 vu sur les photos est résolu), OpenCV 4.8.0, **ONNX Runtime 1.23.2 en CPU uniquement** (le GPU n'est pas utilisé pour la détection).
+- Voix : mot d'éveil `jetson`. Les logs du 30/10 montrent beaucoup de phrases mal reconnues (« banana about », « the map knife »…) : **le STT Vosk anglais à petite grammaire est peu fiable** dans la pièce.
+
+## 8. Reste à vérifier sur le robot
+
+- [x] Modèle de la Jetson, mémoire, JetPack, Ubuntu → §7
+- [x] Version du firmware OpenCR → view360-1.0
+- [ ] Modèle de l'écran (caméra C270 et audio KT USB relevés), état du haut-parleur
 - [ ] État de la batterie et autonomie réelle
 - [ ] Structure : dimensions et emprise au sol, masse, hauteur de l'écran, de la caméra et du LiDAR ; stabilité au freinage
 - [ ] Rôle de la Raspberry Pi : présente sur le châssis ? branchée ?
 - [ ] Lancement complet de `bash run.sh` sur la Jetson : ce qui fonctionne et ce qui échoue
-- [ ] Récupérer l'historique git de la V1 s'il existe (l'archive n'en contient pas)
+- [x] Historique git de la V1 : récupéré depuis le robot (9 commits, v4.0.0) → §7
