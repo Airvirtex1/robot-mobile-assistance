@@ -7,13 +7,13 @@
 
 ## 1. Synthèse
 
-La V1 est un **TurtleBot3 Burger** (ROBOTIS) dont la Raspberry Pi d'origine a été remplacée, dans le rôle de calculateur principal, par une **NVIDIA Jetson**. Celle-ci fait tourner **View360 v3.0.0**, une application Python maison (~14 500 lignes, 80 tests) **qui n'utilise pas ROS**. Elle couvre déjà une bonne partie de la base : SLAM 2D, navigation sur carte, suivi de personne, détection de visages et de personnes, gestes, commande vocale, interface sur l'écran et sur téléphone, et simulateur.
+La V1 est un robot d'environ **1,20 m de haut**, construit sur une **base TurtleBot3 Burger** (ROBOTIS), dont la Raspberry Pi d'origine a été remplacée, dans le rôle de calculateur principal, par une **NVIDIA Jetson**. Celle-ci fait tourner **View360 v3.0.0**, une application Python maison (~14 500 lignes, 80 tests) **qui n'utilise pas ROS**. Elle couvre déjà une bonne partie de la base : SLAM 2D, navigation sur carte, suivi de personne, détection de visages et de personnes, gestes, commande vocale, interface sur l'écran et sur téléphone, et simulateur.
 
 **Points forts :** l'architecture est modulaire et bien documentée, il y a un simulateur et des tests, et un firmware OpenCR fiabilisé.
 **Écarts avec l'objectif V2 :**
 - pas de *re*connaissance des personnes (seulement de la détection) ;
 - pas de LLM (des commandes vocales en anglais à grammaire fixe) ;
-- une plateforme Burger lente (0,22 m/s) et basse ;
+- une motorisation Burger lente (0,22 m/s) sous une structure haute (stabilité à vérifier) ;
 - un déploiement sur la Jetson qui n'a pas été validé de bout en bout.
 
 ## 2. Matériel
@@ -21,7 +21,7 @@ La V1 est un **TurtleBot3 Burger** (ROBOTIS) dont la Raspberry Pi d'origine a é
 | Élément | Modèle (d'après la V1) | Liaison | Remarques |
 |---------|------------------------|---------|-----------|
 | Calculateur principal | NVIDIA Jetson, hostname `jetson205-desktop` | — | **Modèle exact inconnu** (la doc annonce la compatibilité JetPack 5, 6 et 7). Ubuntu avec bureau GNOME |
-| Base mobile | TurtleBot3 **Burger** | — | Différentielle, **v_max ≈ 0,22 m/s**, hauteur ~19 cm |
+| Base mobile | Base TurtleBot3 **Burger** surmontée d'une structure (**~1,20 m de haut au total**) | — | Différentielle, **v_max ≈ 0,22 m/s** (moteurs XL430). Le logiciel utilise les dimensions du Burger (`robot.model: burger`) |
 | Carte bas niveau | OpenCR 1.0 (STM32) | USB `/dev/opencr` | Firmware maison `opencr_view360.ino` |
 | Moteurs | 2 × Dynamixel **XL430** | Bus Dynamixel (OpenCR) | Odométrie par les encodeurs |
 | LiDAR | **LDS-02** (LDRobot LD08), 360°, 5 tours/s, portée ≤ 8 m | USB `/dev/lidar` (CP2102) | Fonctionne sur la Jetson (photo : 638 rpm, 0 erreur CRC) |
@@ -85,7 +85,7 @@ OpenCR — firmware : rampes d'accélération, watchdog (arrêt après 500 ms sa
 
    La doc (§3.11) reconnaît elle-même que plusieurs points restent « à essayer sur la Jetson ».
 2. **Vitesse de la plateforme.** Le Burger plafonne à 0,22 m/s, alors qu'un piéton marche à ~1,2 m/s. Accompagner quelqu'un jusqu'à une salle sera très lent : **contrainte majeure pour EF2**.
-3. **Hauteur et ergonomie.** La base est basse (~19 cm), ce qui pose problème pour un écran et une caméra à hauteur de visage et pour un micro audible dans un couloir bruyant.
+3. **Stabilité.** Une structure de ~1,20 m sur l'empattement réduit d'un Burger, c'est un centre de gravité haut et un risque de basculement en freinage d'urgence ou en virage. Il faut vérifier les rampes d'accélération (0,5 m/s² côté hôte) et le comportement de l'arrêt d'urgence sans rampe (`$S`). Le rayon du robot utilisé par la garde anti-collision est celui du Burger, à vérifier lui aussi si la structure déborde de la base. La hauteur est en revanche un atout : écran, caméra et micro peuvent être placés à hauteur de visage (à vérifier).
 4. **Échelle de la carte.** Le SLAM maison est prévu pour une pièce (24 m, pas de fermeture de boucle), alors qu'une école fait des couloirs de plusieurs dizaines de mètres, voire plusieurs étages.
 5. **Pas de ROS.** C'est un choix assumé par la V1 (légèreté), mais il prive le projet de l'écosystème standard : Nav2, slam_toolbox, AMCL, outils de visualisation, paquets TurtleBot3 officiels. C'est la **décision d'architecture n°1** de la V2.
 6. **Calcul embarqué.** La puissance de la Jetson, dont le modèle est inconnu, conditionne la faisabilité d'un LLM et d'une reconnaissance faciale en local.
@@ -95,7 +95,7 @@ OpenCR — firmware : rampes d'accélération, watchdog (arrêt après 500 ms sa
 
 1. **Faire tourner la V1 telle quelle sur le robot** pour mesurer l'existant : identifier le modèle de Jetson et la version de JetPack, puis vérifier ce qui marche vraiment.
 2. **ADR 0001 : garder la pile Python maison ou migrer vers ROS 2 + Nav2.** La migration est envisageable progressivement : les cartes V1 sont déjà compatibles Nav2, et le TurtleBot3 a des paquets ROS 2 officiels.
-3. **ADR 0002 : plateforme mobile.** Garder le Burger (prototypage, démos à vitesse réduite) ou prévoir une base plus rapide et plus haute pour l'usage réel dans l'école.
+3. **ADR 0002 : plateforme mobile.** Garder la base Burger (vitesse limitée à 0,22 m/s, stabilité à valider) ou passer à une base plus rapide et plus large sous la structure existante de 1,20 m.
 4. **ADR 0003 : LLM local sur la Jetson ou API cloud**, une fois le modèle de Jetson connu.
 5. Réutiliser les idées et les modules les plus solides de la V1 : firmware OpenCR, garde anti-collision, lieux nommés, suivi de personne, simulateur.
 
@@ -105,6 +105,7 @@ OpenCR — firmware : rampes d'accélération, watchdog (arrêt après 500 ms sa
 - [ ] Version du firmware OpenCR flashé
 - [ ] Modèles de la caméra, de l'écran, du micro et des enceintes
 - [ ] État de la batterie et autonomie réelle
+- [ ] Structure : dimensions et emprise au sol, masse, hauteur de l'écran, de la caméra et du LiDAR ; stabilité au freinage
 - [ ] Rôle de la Raspberry Pi : présente sur le châssis ? branchée ?
 - [ ] Lancement complet de `bash run.sh` sur la Jetson : ce qui fonctionne et ce qui échoue
 - [ ] Récupérer l'historique git de la V1 s'il existe (l'archive n'en contient pas)

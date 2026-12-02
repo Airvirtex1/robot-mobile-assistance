@@ -23,7 +23,7 @@ L'UGM possède un robot mobile V1 avec une structure logicielle établie. Le sta
 ## 2. État de l'existant (V1)
 Détail complet : [audit de la V1](../audit-v1.md).
 
-La V1 (« View360 ») est un **TurtleBot3 Burger** (OpenCR + 2 Dynamixel XL430 + LiDAR LDS-02) piloté par une **NVIDIA Jetson** (modèle à identifier). Il porte une caméra, un écran, un micro et un haut-parleur USB. La Raspberry Pi d'origine n'est pas utilisée par le logiciel.
+La V1 (« View360 ») est un robot d'environ **1,20 m de haut** sur une base **TurtleBot3 Burger** (OpenCR + 2 Dynamixel XL430 + LiDAR LDS-02) piloté par une **NVIDIA Jetson** (modèle à identifier). Il porte une caméra, un écran, un micro et un haut-parleur USB. La Raspberry Pi d'origine n'est pas utilisée par le logiciel.
 Le logiciel est une application Python maison **sans ROS**. Elle propose déjà : SLAM 2D, navigation sur carte, lieux nommés, suivi de personne, détection de visages et de personnes, gestes, commande vocale en anglais à grammaire fixe, interface sur l'écran et sur téléphone, simulateur et 80 tests.
 
 **Ce qui manque pour la V2 :**
@@ -85,7 +85,7 @@ Le logiciel est une application Python maison **sans ROS**. Elle propose déjà 
 ## 4. Exigences non fonctionnelles
 | ID | Catégorie | Exigence (valeurs proposées, *à valider*) | Priorité |
 |----|-----------|--------------------------------------------|----------|
-| ENF1 | Sécurité | Vitesse limitée (≤ 0,5 m/s, et moins près des personnes ; ≤ 0,22 m/s de toute façon sur le Burger) ; arrêt d'urgence physique accessible ; arrêt immédiat en cas d'obstacle proche | M |
+| ENF1 | Sécurité | Stabilité garantie (pas de basculement au freinage d'urgence ni en virage) ; vitesse limitée (≤ 0,5 m/s, et moins près des personnes ; ≤ 0,22 m/s de toute façon sur le Burger) ; arrêt d'urgence physique accessible ; arrêt immédiat en cas d'obstacle proche | M |
 | ENF2 | Sécurité | Ne jamais approcher les escaliers ni les zones interdites (zones exclues de la carte) | M |
 | ENF3 | Données personnelles | Respect du RGPD : données biométriques (art. 9) traitées **avec consentement explicite**, de préférence **en local**, avec durée de conservation définie, droit d'effacement et information des personnes | M |
 | ENF4 | Performance | Latence perçue de réponse vocale < 3 s ; reconnaissance d'une personne en < 1 s | S |
@@ -96,7 +96,7 @@ Le logiciel est une application Python maison **sans ROS**. Elle propose déjà 
 
 ## 5. Contraintes
 - **Matériel** : réutiliser le matériel de la V1 (ajouts possibles selon le budget, *à confirmer*)
-- **Plateforme** : le TurtleBot3 Burger plafonne à **0,22 m/s** (un piéton marche à ~1,2 m/s) et mesure ~19 cm de haut. Cela limite fortement l'accompagnement (EF2) et l'ergonomie de l'écran, de la caméra et du micro. Une ADR tranchera entre garder ce châssis et changer de base.
+- **Plateforme** : le TurtleBot3 Burger plafonne à **0,22 m/s** (un piéton marche à ~1,2 m/s) Cela limite fortement l'accompagnement (EF2). Avec ~1,20 m de structure sur une petite base, le **centre de gravité est haut** : accélérations et freinages devront être limités pour éviter le basculement. Une ADR tranchera entre garder la base et en changer.
 - **Architecture logicielle** : la V1 n'utilise pas ROS. Le choix entre garder la pile maison et migrer vers ROS 2 + Nav2 fera l'objet d'une ADR.
 - **Calcul embarqué** : la puissance de la carte NVIDIA limite la taille des modèles exécutés en local (LLM, vision)
 - **Choix du LLM** : en local (confidentialité, pas de dépendance au réseau, mais modèle plus petit) ou en API cloud (meilleure qualité, mais réseau, coût et données envoyées à l'extérieur). Le choix sera fait dans une ADR.
@@ -125,7 +125,8 @@ Le logiciel est une application Python maison **sans ROS**. Elle propose déjà 
 - [x] Code et documentation de la V1 : récupérés le 2026-12-02 → [audit](../audit-v1.md)
 - [ ] Historique git de la V1 et contact du stagiaire précédent ?
 - [ ] Modèles exacts restants : Jetson (+ JetPack), caméra, écran, micro et enceintes, batterie. Connus : LDS-02, Dynamixel XL430, OpenCR 1.0, Burger
-- [ ] Garde-t-on le châssis Burger ou un budget est-il prévu pour une base plus rapide et plus haute ?
+- [ ] Garde-t-on la base Burger ou un budget est-il prévu pour une base plus rapide et plus stable sous la structure de 1,20 m ?
+- [ ] Dimensions et masse de la structure ; hauteur de l'écran, de la caméra et du LiDAR
 - [x] Stack logicielle : Python maison, sans ROS. Rôle de la Raspberry Pi : aucun dans le code → vérifier sur le robot
 - [ ] Bâtiment : étages, ascenseurs, zones autorisées, Wi-Fi
 - [ ] Base de données des personnes : qui est enregistré, et qui est responsable du traitement RGPD à l'école (DPO) ?
