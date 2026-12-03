@@ -47,6 +47,22 @@ Sous-choix **proposés**, à valider avant l'implémentation :
 
 Le firmware `view360-1.0` est conservé dans le dépôt de la V1 : le reflashage de l'OpenCR est **réversible**.
 
+## Mise en œuvre (2026-12-03)
+
+| Étape | Résultat |
+|-------|----------|
+| ROS 2 Humble `ros-base` + `ros-dev-tools` sur la Jetson (SSD, mode 25 W) | ✅ |
+| Firmware OpenCR officiel **TurtleBot3 burger V230127R1** (ROS 2) flashé | ✅ CRC OK |
+| `turtlebot3_bringup` (`robot.launch.py`) + pilote LDS-02 (`ld08_driver`) | ✅ `/scan` ~10,9 Hz, `/odom` 20 Hz, `/imu`, `/battery_state` |
+| Sens des roues (avance, rotation à gauche), roues en l'air | ✅ convention TurtleBot3 standard, aucune correction |
+| Visualisation RViz sur le PC (conteneur Docker) | ✅ par câble USB ; ✅ par partage iPhone avec profil Fast DDS unicast |
+
+Points d'attention relevés :
+- **Calibration du gyroscope** : 5 s au lancement du pilote, **robot immobile**, sinon dérive de l'orientation (~1,7°/s mesuré, contre 0,02°/10 s bien calibré).
+- **Pas d'arrêt automatique** quand les commandes cessent (contrairement au firmware V1, watchdog 500 ms) : les tests doivent envoyer l'arrêt explicitement ; la sécurité devra être assurée côté ROS 2 (Nav2 *collision monitor*, nœud de surveillance de `/cmd_vel`).
+- **View360 ne pilote plus les moteurs** avec ce firmware (retour possible : reflasher `firmware/opencr_view360` via l'IDE Arduino).
+- **Domaines ROS 2 séparés** : simulation 43, robot réel 42, pour qu'une simulation ne commande jamais le vrai robot.
+
 ## Conséquences
 
 - **Reprise de la V1** : on n'en garde pas le code tel quel, mais les **idées et les réglages** (garde anti-collision → *collision monitor* de Nav2, lieux nommés → base des salles, suivi de personne, interface web, chaîne vocale).

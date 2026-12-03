@@ -106,15 +106,15 @@ OpenCR — firmware : rampes d'accélération, watchdog (arrêt après 500 ms sa
 | Élément | Relevé | Conséquence |
 |---------|--------|-------------|
 | Calculateur | **Jetson Orin Nano 8 Go « Super »** (dev kit), 6 cœurs, 7,4 Gio de RAM | Assez pour un petit LLM quantifié (≤ 3-4 B) ou la reconnaissance faciale en local, pas pour un gros LLM (→ ADR 0003) |
-| Logiciel système | **JetPack 6.2** (L4T R36.4.3), Ubuntu 22.04.5, CUDA 12.6, Python 3.10, Docker installé, **pas de ROS** | Compatible ROS 2 Humble (→ ADR 0001) |
-| Mode d'alimentation | **15 W** (le mode « Super » MAXN/25 W n'est pas activé) | Performances IA bridées : à passer en 25 W (sudo disponible) |
+| Logiciel système | **JetPack 6.2** (L4T R36.4.3), Ubuntu 22.04.5, CUDA 12.6, Python 3.10, Docker installé. **ROS 2 Humble `ros-base` installé le 2026-12-03** | → ADR 0001 |
+| Mode d'alimentation | Relevé : 15 W. **Passé en 25 W le 2026-12-03** (MAXN_SUPER écarté : consommation non bornée sur batterie) | ✅ |
 | Stockage | Système sur **microSD de 28 Go, 88 % pleine**. Un **SSD NVMe Kingston de 1 To** est installé : visible sur le PCIe (`lspci`), mais **aucun disque `/dev/nvme0n1`** (03/12) : lien PCIe Gen3 x4 OK, contrôleur jamais prêt (`Device not ready, CSTS=0x0`), même après réinitialisation. Sur le PC via adaptateur USB (RTL9210) : table de partitions Jetson lue, puis blocage et erreurs d'E/S dès les vraies lectures | **SSD Kingston NV3 défectueux** (confirmé : un autre SSD fonctionne dans le même emplacement). Rachat prévu par l'UGM. **Depuis le 2026-12-03 : système migré sur un SSD Samsung PM981a 1 To (prêt de Mat)**, démarrage UEFI sur le SSD, 866 Go libres ; la microSD reste intacte (secours : Échap → Boot Manager → UEFI SD Device) |
-| OpenCR | `/dev/opencr` → ttyACM0, **firmware view360-1.0**. Le 03/12 : trame `$H` = moteurs détectés (Dynamixel à 1 Mbit/s), **batterie 12,1 V**, 0 erreur | ✅ |
+| OpenCR | `/dev/opencr` → ttyACM0. Le 03/12 avec **view360-1.0** : moteurs détectés (Dynamixel à 1 Mbit/s), batterie 12,1 V, 0 erreur. **Puis reflashée avec le firmware officiel TurtleBot3 burger V230127R1 (ROS 2)** → ADR 0001 | ✅ |
 | LiDAR | `/dev/lidar` → ttyUSB0 (CP2102) | ✅ |
 | Caméra | **Logitech C270** (720p, micro intégré) | Champ de vision 55° ; qualité limite pour la reconnaissance à distance |
 | Audio | Carte **KT USB Audio** (sortie haut-parleur) + micro de la C270 | Micro de webcam peu adapté à un couloir bruyant |
 | Écran | Non identifié à distance | À relever sur place |
-| Réseau | Wi-Fi **UGM-Hotspot** (ouvert, 5 GHz), IP en DHCP. **Isolation entre clients** : SSH par Wi-Fi impossible depuis le PC | Travail par câble USB, ou par le hotspot du robot (voir Accès à distance) |
+| Réseau | Wi-Fi **UGM-Hotspot** (ouvert, 5 GHz), IP en DHCP. **Isolation entre clients** : SSH par Wi-Fi impossible depuis le PC. Partage de connexion iPhone : SSH OK, mais **pas de multicast** (ROS 2 en unicast via profil Fast DDS) et **décrochages** de la Jetson | Câble USB ou partage iPhone en attendant un réseau dédié → `docs/materiel/reseau.md` |
 | Groupes utilisateur | `sudo`, `dialout`, `video`, `audio`, `gpio`, `i2c` | Accès aux périphériques sans sudo |
 
 ### Accès à distance (2026-12-03)
