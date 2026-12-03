@@ -18,15 +18,16 @@ Solution de dépannage actuelle : câble USB entre le PC et la Jetson, ou partag
 
 ## Comparaison des options
 
-| | **B — Wi-Fi dédié du service informatique** | **A — Routeur embarqué sur le robot** |
-|---|---|---|
-| Couverture | Tout le bâtiment (bornes existantes) | Le réseau suit le robot ; le PC doit rester à portée (~20-30 m en intérieur) |
-| Internet en roulant | Oui, relais entre bornes géré par l'infrastructure | Oui, en répéteur du Wi-Fi UGM, avec **quelques secondes de coupure** à chaque changement de borne |
-| Coût | Aucun achat | ~Rp 2 à 3 M |
-| Délai | Dépend du service informatique | Immédiat après achat |
-| Usage idéal | Fonctionnement normal dans l'école | Démos, essais en suivant le robot, solution de repli |
+| | **B — Wi-Fi dédié du service informatique** | **A — Routeur embarqué sur le robot** | **C — Raspberry Pi du robot + Jetson** |
+|---|---|---|---|
+| Couverture | Tout le bâtiment (bornes existantes) | Le réseau suit le robot ; le PC doit rester à portée (~20-30 m en intérieur) | Idem A |
+| Internet en roulant | Oui, relais entre bornes géré par l'infrastructure | Oui, en répéteur du Wi-Fi UGM, avec **quelques secondes de coupure** à chaque changement de borne | Idem A (via le Wi-Fi de la Jetson) |
+| Coût | Aucun achat | ~Rp 2 à 3 M | Câble Ethernet court + alimentation 5 V |
+| Délai | Dépend du service informatique | Immédiat après achat | Immédiat (configuration ~1 h) |
+| Limites | — | — | Tout dépend de la Jetson (DHCP, internet) ; Pi à alimenter |
+| Usage idéal | Fonctionnement normal dans l'école | Démos, essais en suivant le robot | Dépannage sans achat, en attendant A ou B |
 
-**Recommandation : B comme solution cible, A comme solution autonome rapide à mettre en place** (et repli si B n'est pas possible).
+**Recommandation : B comme solution cible, A comme solution autonome, C comme dépannage immédiat sans achat.**
 
 ## Option B : un Wi-Fi dédié fourni par le service informatique
 
@@ -61,6 +62,23 @@ Limites et parades :
 - plus puissante (AX3000 contre AX1500), utile en répéteur qui gère deux Wi-Fi à la fois.
 
 La TP-Link reste valable si le budget compte : elle est un peu moins chère et plus compacte. *Caractéristiques à revérifier sur les fiches officielles avant achat.*
+
+## Option C : réseau de dépannage avec le Raspberry Pi du robot
+
+Chaque appareil utilise sa seule puce Wi-Fi pour un rôle différent, sans clé USB :
+
+```
+            Wi-Fi client                câble Ethernet               point d'accès Wi-Fi
+UGM-Hotspot ◄────────────── JETSON ◄──────────────────► RASPBERRY PI ◄──────────────── PC
+ (internet)                 (partage internet,                (pont Wi-Fi ↔ Ethernet)
+                             DHCP + NAT)
+```
+
+- **Jetson** : cliente de `UGM-Hotspot` (internet sans page de connexion, constaté le 2026-12-03) et partage de la connexion sur son port Ethernet (connexion NetworkManager « partagée » : DHCP + NAT).
+- **Raspberry Pi** : point d'accès Wi-Fi privé (WPA2) en **pont** avec son port Ethernet ; il ne route rien.
+- **PC** : connecté au Wi-Fi du Pi, sur le **même réseau local que la Jetson** → le multicast passe, **ROS 2 fonctionne sans profil Fast DDS**.
+- Limites : si la Jetson redémarre, plus de DHCP ni d'internet ; Pi à alimenter en 5 V / 3 A depuis la batterie ; PC à portée du robot.
+- À vérifier : présence et modèle du Pi sur le robot (3B+, 4 ou 5 conviennent), son système actuel.
 
 ## Questions pour le service informatique de l'UGM
 
