@@ -6,9 +6,13 @@
 # - GPU Intel via /dev/dri (accélération 3D). En cas de souci d'affichage :
 #   LIBGL_ALWAYS_SOFTWARE=1 ./run.sh
 # - Un 2e terminal dans le même conteneur : docker exec -it robot-assistance bash
+# - Domaine ROS 2 : SIMULATION par défaut (43), isolée du robot réel.
+#   ROBOT=1 pour rejoindre le domaine du robot réel (42, même valeur que sur la Jetson).
+#   Ne jamais lancer la simulation en mode ROBOT=1 : ses /cmd_vel feraient bouger le robot.
 #
-# Usage : ./run.sh                     # shell interactif
-#         ./run.sh ros2 launch ...     # commande directe
+# Usage : ./run.sh                     # simulation, shell interactif
+#         ./run.sh ros2 launch ...     # simulation, commande directe
+#         ROBOT=1 ./run.sh             # robot réel (RViz, téléop, outils)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -24,6 +28,12 @@ fi
 TTY_ARGS=(-i)
 [ -t 0 ] && TTY_ARGS=(-it)
 
+if [ "${ROBOT:-0}" = "1" ]; then
+    DOMAIN="${ROS_DOMAIN_ID:-42}"; echo "== Mode ROBOT RÉEL (ROS_DOMAIN_ID=${DOMAIN})" >&2
+else
+    DOMAIN="${ROS_DOMAIN_ID:-43}"; echo "== Mode SIMULATION (ROS_DOMAIN_ID=${DOMAIN})" >&2
+fi
+
 GPU_ARGS=()
 [ -d /dev/dri ] && GPU_ARGS=(--device /dev/dri)
 
@@ -34,7 +44,7 @@ docker run "${TTY_ARGS[@]}" --rm \
     -e QT_X11_NO_MITSHM=1 \
     -e LIBGL_ALWAYS_SOFTWARE="${LIBGL_ALWAYS_SOFTWARE:-0}" \
     -e XDG_RUNTIME_DIR=/tmp/runtime-root \
-    -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-42}" \
+    -e ROS_DOMAIN_ID="${DOMAIN}" \
     "${XAUTH_ARGS[@]}" \
     "${GPU_ARGS[@]}" \
     -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
