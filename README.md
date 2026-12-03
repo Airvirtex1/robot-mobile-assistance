@@ -13,10 +13,29 @@ Projet de stage à l'UGM (démarré le 2026-12-01) : conception et développemen
 │   ├── planning.md   # Planning du stage (phases, jalons, rythme)
 │   ├── specs/        # Cahier des charges, objectifs, exigences
 │   └── decisions/    # Décisions techniques (ADR)
+├── docker/           # Environnement de dev/simulation (ROS 2 Humble + Gazebo + Nav2)
+├── ros2_ws/src/      # Paquets ROS 2 du robot
 └── README.md
 ```
 
-L'arborescence du code (firmware, logiciel embarqué, simulation…) sera définie une fois la stack choisie.
+## Simulation (PC de développement)
+
+Stack : **ROS 2 Humble + Nav2** ([ADR 0001](docs/decisions/0001-ros2-ou-pile-v1.md)), dans Docker (hôte sans ROS natif).
+
+```bash
+sudo systemctl start docker      # si le démon n'est pas lancé
+docker/build.sh                  # une fois (≈ 10-15 min)
+docker/run.sh                    # shell dans le conteneur
+docker exec -it robot-assistance bash   # terminal supplémentaire
+```
+
+Dans le conteneur :
+```bash
+ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py        # Gazebo + Burger
+ros2 run teleop_twist_keyboard teleop_twist_keyboard            # conduite clavier
+ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true   # cartographie
+ros2 launch nav2_bringup navigation_launch.py use_sim_time:=true     # navigation
+```
 
 ## Conventions
 
