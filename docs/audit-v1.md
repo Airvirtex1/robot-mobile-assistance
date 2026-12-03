@@ -101,21 +101,29 @@ OpenCR — firmware : rampes d'accélération, watchdog (arrêt après 500 ms sa
 
 ## 7. Relevés sur le robot (2026-12-02, par SSH)
 
-> Accès : câble USB entre le PC et la Jetson (mode *device* : Jetson en `192.168.55.1`), utilisateur `jetson205`, clé SSH. Le mot de passe est inconnu : pas de droits administrateur (sudo) pour l'instant.
+> Accès : câble USB entre le PC et la Jetson (mode *device* : Jetson en `192.168.55.1`), utilisateur `jetson205`, clé SSH. Droits administrateur (sudo) : mot de passe obtenu le 2026-12-03, installations libres autorisées par le tuteur.
 
 | Élément | Relevé | Conséquence |
 |---------|--------|-------------|
 | Calculateur | **Jetson Orin Nano 8 Go « Super »** (dev kit), 6 cœurs, 7,4 Gio de RAM | Assez pour un petit LLM quantifié (≤ 3-4 B) ou la reconnaissance faciale en local, pas pour un gros LLM (→ ADR 0003) |
 | Logiciel système | **JetPack 6.2** (L4T R36.4.3), Ubuntu 22.04.5, CUDA 12.6, Python 3.10, Docker installé, **pas de ROS** | Compatible ROS 2 Humble (→ ADR 0001) |
-| Mode d'alimentation | **15 W** (le mode « Super » MAXN/25 W n'est pas activé) | Performances IA bridées : à passer en 25 W (demande sudo) |
-| Stockage | Carte microSD de 28 Go, **88 % pleine (3,4 Go libres)**, dont 3 Go de cache dans `~/.cache` | Bloquant pour installer des modèles : nettoyer le cache, voire passer sur un SSD NVMe |
-| OpenCR | `/dev/opencr` → ttyACM0, **firmware view360-1.0**, moteurs détectés (logs du 25/09) | ✅ Firmware à jour |
+| Mode d'alimentation | **15 W** (le mode « Super » MAXN/25 W n'est pas activé) | Performances IA bridées : à passer en 25 W (sudo disponible) |
+| Stockage | Système sur **microSD de 28 Go, 88 % pleine**. Un **SSD NVMe Kingston de 1 To** est installé : visible sur le PCIe (`lspci`), mais **aucun disque `/dev/nvme0n1`** (03/12) : lien PCIe Gen3 x4 OK, contrôleur jamais prêt (`Device not ready, CSTS=0x0`), même après réinitialisation. Sur le PC via adaptateur USB (RTL9210) : table de partitions Jetson lue, puis blocage et erreurs d'E/S dès les vraies lectures | **SSD Kingston NV3 défectueux** (confirmé : un autre SSD fonctionne dans le même emplacement). Rachat prévu par l'UGM. **Depuis le 2026-12-03 : système migré sur un SSD Samsung PM981a 1 To (prêt de Mat)**, démarrage UEFI sur le SSD, 866 Go libres ; la microSD reste intacte (secours : Échap → Boot Manager → UEFI SD Device) |
+| OpenCR | `/dev/opencr` → ttyACM0, **firmware view360-1.0**. Le 03/12 : trame `$H` = moteurs détectés (Dynamixel à 1 Mbit/s), **batterie 12,1 V**, 0 erreur | ✅ |
 | LiDAR | `/dev/lidar` → ttyUSB0 (CP2102) | ✅ |
 | Caméra | **Logitech C270** (720p, micro intégré) | Champ de vision 55° ; qualité limite pour la reconnaissance à distance |
 | Audio | Carte **KT USB Audio** (sortie haut-parleur) + micro de la C270 | Micro de webcam peu adapté à un couloir bruyant |
 | Écran | Non identifié à distance | À relever sur place |
-| Réseau | Wi-Fi **UGM-Hotspot** (ouvert, 5 GHz), IP en DHCP. **Isolation entre clients** : SSH par Wi-Fi impossible depuis le PC | Travail par câble USB ; envisager le hotspot du robot ou Tailscale |
+| Réseau | Wi-Fi **UGM-Hotspot** (ouvert, 5 GHz), IP en DHCP. **Isolation entre clients** : SSH par Wi-Fi impossible depuis le PC | Travail par câble USB, ou par le hotspot du robot (voir Accès à distance) |
 | Groupes utilisateur | `sudo`, `dialout`, `video`, `audio`, `gpio`, `i2c` | Accès aux périphériques sans sudo |
+
+### Accès à distance (2026-12-03)
+| Usage | Accès |
+|-------|-------|
+| Pilotage (caméra, LiDAR, carte, joystick, STOP, modes) | Interface web de View360, **sans authentification** : `http://192.168.55.1:8080` (câble USB), `http://10.42.0.1:8080` (Wi-Fi du robot `View360-Robot`), `http://172.20.10.2:8080` (partage de connexion, IP variable). Micro du navigateur : `https://…:8443` |
+| Bureau de la Jetson | `x11vnc` n'écoute qu'en local (`-localhost`, sans mot de passe) → tunnel : `ssh -f -N -L 5901:localhost:5900 robot-usb` puis client VNC sur `localhost:5901`. Lent et peu fiable : préférer l'interface web |
+
+> Ne jamais utiliser l'interface web sur un réseau partagé (UGM-Hotspot) : n'importe qui pourrait conduire le robot.
 
 ### Version du logiciel sur le robot
 - `~/View360` contient la **v4.0.0**, plus récente que l'archive auditée (v3.0.0). C'est un dépôt git de **9 commits du 25/09/2026**, un import de passation plus qu'un vrai historique.
@@ -133,7 +141,7 @@ OpenCR — firmware : rampes d'accélération, watchdog (arrêt après 500 ms sa
 | LiDAR | ✅ 10,8 Hz, scan cohérent | |
 | Caméra + détection | ✅ Personne ~12/s, visage ~35/s, personne placée sur la carte (caméra + LiDAR) | Tout sur CPU : **~390 % de CPU** pour le processus |
 | Gestes | ✅ À 2-3 m : STOP, follow me, come here → missions lancées | ❌ De près, mains hors cadre (C270 55°). ⚠️ Les missions partent **même moteurs coupés** : danger si on rebranche sur un bureau |
-| Moteurs / conduite | ❌ Non testé | Un Dynamixel débranché (outil nécessaire), OpenCR lit **0,0 V** de batterie |
+| Moteurs / conduite | ✅ Le 03/12, après réparation (Dynamixel rebranché, batterie alimentée) : conduite manuelle OK | Test au sol (stabilité, SLAM, navigation) restant |
 | Haut-parleur | ✅ Après rebranchement physique (carte KT USB) | |
 | Micro | ⚠️ La carte KT USB n'a pas de micro (silence). **Corrigé :** `voice.stt.input_device = "C270"` (micro de la webcam) | Sauvegarde : `config/settings.json.bak-2026-12-02` |
 | Commande vocale | ⚠️ Chaîne complète OK (« jetson, hello » → réponse vocale) | **STT Vosk small-en peu fiable** : mot d'éveil raté 2 fois sur 3, phrases déformées → Whisper + micro dédié + LLM en V2 |
@@ -148,5 +156,7 @@ OpenCR — firmware : rampes d'accélération, watchdog (arrêt après 500 ms sa
 - [ ] Structure : dimensions et emprise au sol, masse, hauteur de l'écran, de la caméra et du LiDAR ; stabilité au freinage
 - [ ] Rôle de la Raspberry Pi : présente sur le châssis ? branchée ?
 - [x] Lancement de View360 sur la Jetson et tests fonctionnels → §7
-- [ ] Rebrancher le Dynamixel, vérifier la batterie (OpenCR à 0,0 V), puis tester conduite, SLAM et navigation **au sol**
+- [x] Rebrancher le Dynamixel, vérifier la batterie → réparé, 12,1 V, conduite OK (03/12)
+- [ ] Tester conduite, SLAM et navigation **au sol** ; stabilité au freinage
+- [x] Système migré sur SSD (Samsung PM981a de Mat, 2026-12-03) — à recopier sur le SSD de l'UGM quand il sera acheté
 - [x] Historique git de la V1 : récupéré depuis le robot (9 commits, v4.0.0) → §7
