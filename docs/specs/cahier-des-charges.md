@@ -138,5 +138,5 @@ Le logiciel est une application Python maison **sans ROS**. Elle propose déjà 
 ## Historique
 | Version | Date | Auteur | Modifications |
 |---------|------|--------|---------------|
-| 0.1 | 2026-12-01 | Matéo Repullès | Premier brouillon, avant l'audit de la V1 |
-| 0.2 | 2026-12-02 | Matéo Repullès | Intégration de l'audit de la V1 (existant, contraintes plateforme et architecture) |
+| 0.1 | 2026-12-01 | Matéo Repulles | Premier brouillon, avant l'audit de la V1 |
+| 0.2 | 2026-12-02 | Matéo Repulles | Intégration de l'audit de la V1 (existant, contraintes plateforme et architecture) |
