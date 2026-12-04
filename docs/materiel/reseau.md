@@ -115,7 +115,7 @@ UGM-Hotspot ◄────────────── JETSON ◄────
 - Si la Jetson ou le Pi redémarre, le réseau du robot tombe ; le PC doit rester à portée du Pi.
 - [ ] **SSH vers le Pi** refusé : la première préparation a donné `.ssh` au mauvais identifiant (1003 au lieu de 1000). Script corrigé ; reste à corriger la carte (`chown -R 1000:1003 /home/gsr/.ssh`).
 - [ ] **Alimentation du Pi** depuis la batterie du robot (abaisseur 12 V → 5 V, 3 A).
-- [ ] Vérifier que `robot-lan-nat.service` remet bien les règles après un redémarrage de la Jetson.
+- [x] `robot-lan-nat.service` remet bien les règles après un redémarrage de la Jetson (vérifié le 2026-12-04).
 - [ ] Retirer `FASTRTPS_DEFAULT_PROFILES_FILE` du `~/.bashrc` de la Jetson : le profil unicast (`docker/fastdds_peers.xml`) n'est utile que sur le partage iPhone.
 
 ## Questions pour le service informatique de l'UGM
