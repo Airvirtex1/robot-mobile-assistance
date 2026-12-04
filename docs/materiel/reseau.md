@@ -1,7 +1,7 @@
 # Réseau dédié au robot : besoin et liste de composants
 
 - **Date** : 2026-12-03
-- **Statut** : proposition à transmettre au tuteur
+- **Statut** : envoyé au tuteur le 2026-12-04 ; **option C en service depuis le 2026-12-04**
 - **Contexte** : réunion tuteur du 2026-12-03 ; il n'existe pas de réseau dédié au robot.
 
 ## Besoin
@@ -74,11 +74,49 @@ UGM-Hotspot ◄────────────── JETSON ◄────
                              DHCP + NAT)
 ```
 
-- **Jetson** : cliente de `UGM-Hotspot` (internet sans page de connexion, constaté le 2026-12-03) et partage de la connexion sur son port Ethernet (connexion NetworkManager « partagée » : DHCP + NAT).
-- **Raspberry Pi** : point d'accès Wi-Fi privé (WPA2) en **pont** avec son port Ethernet ; il ne route rien.
-- **PC** : connecté au Wi-Fi du Pi, sur le **même réseau local que la Jetson** → le multicast passe, **ROS 2 fonctionne sans profil Fast DDS**.
-- Limites : si la Jetson redémarre, plus de DHCP ni d'internet ; Pi à alimenter en 5 V / 3 A depuis la batterie ; PC à portée du robot.
-- À vérifier : présence et modèle du Pi sur le robot (3B+, 4 ou 5 conviennent), son système actuel.
+**Statut : en service et validée le 2026-12-04.** Le PC connecté à `Robot-UGM` reçoit une adresse de la Jetson, a internet à travers elle (`api.anthropic.com` en 0,24 s) et voit les topics ROS 2 de la Jetson (domaine 42) **sans profil Fast DDS**.
+
+| Élément | Configuration |
+|---------|---------------|
+| **Jetson** — Wi-Fi `wlP1p1s0` | Cliente de `UGM-Hotspot` (priorité 10, **économie d'énergie désactivée** sur cette connexion) |
+| **Jetson** — Ethernet `enP8p1s0` | Connexion NetworkManager `robot-lan` en mode **partagé** : `192.168.50.1/24`, DHCP (dnsmasq) ; profil `Wired connection 1` sans démarrage auto |
+| **Jetson** — pare-feu | Service `robot-lan-nat.service` (`scripts/reseau/`) : règles `DOCKER-USER` + NAT pour `192.168.50.0/24` |
+| **Raspberry Pi 4** (`robot-pi`) | Ubuntu 22.04 récupéré d'un ancien projet TurtleBot3 (utilisateur `gsr`). Pont `br0` = `eth0` + point d'accès `wlan0` ; `br0` en DHCP (`192.168.50.73`) |
+| **Point d'accès** | SSID **`Robot-UGM`**, WPA2, 2,4 GHz canal 6 (mot de passe : demander à Matéo, pas dans le dépôt) |
+| **PC** | Connecté à `Robot-UGM`, adresse `192.168.50.x` |
+
+### Mise en place
+
+1. **Jetson** (NetworkManager) :
+   ```bash
+   sudo nmcli con mod UGM-Hotspot 802-11-wireless.powersave 2 connection.autoconnect-priority 10
+   sudo nmcli con add type ethernet ifname enP8p1s0 con-name robot-lan \
+        ipv4.method shared ipv4.addresses 192.168.50.1/24 ipv6.method ignore \
+        connection.autoconnect yes connection.autoconnect-priority 10
+   sudo nmcli con mod "Wired connection 1" connection.autoconnect no
+   sudo install -m 755 scripts/reseau/robot-lan-nat.sh /usr/local/sbin/
+   sudo install -m 644 scripts/reseau/robot-lan-nat.service /etc/systemd/system/
+   sudo systemctl daemon-reload && sudo systemctl enable --now robot-lan-nat
+   ```
+2. **Pi** : carte SD du Pi montée sur la Jetson (lecteur microSD de la Jetson, faute d'adaptateur), préparée hors ligne par `scripts/reseau/prep_pi.sh` :
+   - services de l'ancien projet désactivés (fichiers conservés) : `turtlebot3.service` (bringup au démarrage), clients Wi-Fi forcés, IP fixe sur `eth0` ;
+   - anciennes configurations réseau déplacées dans `/root/nm-old` et `/root/netplan-old` ; netplan rendu à NetworkManager, cloud-init ne touche plus au réseau ;
+   - connexions `br0`, `br0-eth0` et `robot-ap` ; clé SSH et sudo sans mot de passe pour `gsr` ; nom d'hôte `robot-pi`.
+
+### Pièges rencontrés
+
+- **Docker bloque le partage** : il met la politique `FORWARD` à `DROP`, et les règles du mode « partagé » de NetworkManager étaient absentes. Le PC recevait une adresse mais n'avait pas internet. Parade : `robot-lan-nat.service`, lancé après Docker.
+- **Wi-Fi de la Jetson figé** : connectée à `UGM-Hotspot` mais sans aucun trafic (passerelle injoignable). Cause probable : l'économie d'énergie du Wi-Fi (`wifi.powersave = 3` par défaut sur la Jetson). Désactivée sur la connexion `UGM-Hotspot`. Probablement aussi la cause des décrochages du partage iPhone.
+- **Pi sous-alimenté = Pi muet** : aucun trafic Ethernet, pas de Wi-Fi. Il faut une alimentation 5 V / 3 A fiable.
+- **Ethernet non géré** : sur Ubuntu Server, NetworkManager ignore l'Ethernet par défaut (`10-globally-managed-devices.conf`) ; surchargé par un fichier vide dans `/etc/NetworkManager/conf.d/`.
+
+### Limites et reste à faire
+
+- Si la Jetson ou le Pi redémarre, le réseau du robot tombe ; le PC doit rester à portée du Pi.
+- [ ] **SSH vers le Pi** refusé : la première préparation a donné `.ssh` au mauvais identifiant (1003 au lieu de 1000). Script corrigé ; reste à corriger la carte (`chown -R 1000:1003 /home/gsr/.ssh`).
+- [ ] **Alimentation du Pi** depuis la batterie du robot (abaisseur 12 V → 5 V, 3 A).
+- [ ] Vérifier que `robot-lan-nat.service` remet bien les règles après un redémarrage de la Jetson.
+- [ ] Retirer `FASTRTPS_DEFAULT_PROFILES_FILE` du `~/.bashrc` de la Jetson : le profil unicast (`docker/fastdds_peers.xml`) n'est utile que sur le partage iPhone.
 
 ## Questions pour le service informatique de l'UGM
 
