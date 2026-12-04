@@ -13,10 +13,15 @@
 # Usage : ./run.sh                     # simulation, shell interactif
 #         ./run.sh ros2 launch ...     # simulation, commande directe
 #         ROBOT=1 ./run.sh             # robot réel (RViz, téléop, outils)
+#         ROBOT=1 FASTDDS=0 ./run.sh   # robot réel sur Robot-UGM (multicast OK, sans profil unicast)
+#
+# Les cartes sauvegardées dans /root/maps arrivent dans maps/ du dépôt.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WS_SRC="$(cd "${HERE}/.." && pwd)/ros2_ws/src"
+MAPS="$(cd "${HERE}/.." && pwd)/maps"
+mkdir -p "${MAPS}"
 
 # Accès au serveur X (X11 ou XWayland) par le cookie Xauthority, sans xhost.
 XAUTH_HOST="${XAUTHORITY:-$HOME/.Xauthority}"
@@ -31,9 +36,14 @@ TTY_ARGS=(-i)
 DDS_ARGS=()
 if [ "${ROBOT:-0}" = "1" ]; then
     DOMAIN="${ROS_DOMAIN_ID:-42}"; echo "== Mode ROBOT RÉEL (ROS_DOMAIN_ID=${DOMAIN})" >&2
-    # Découverte unicast vers la Jetson (réseaux sans multicast, ex. partage iPhone)
-    DDS_ARGS=(-e FASTRTPS_DEFAULT_PROFILES_FILE=/etc/fastdds_peers.xml
-              -v "${HERE}/fastdds_peers.xml:/etc/fastdds_peers.xml:ro")
+    # Découverte unicast vers la Jetson (réseaux sans multicast, ex. partage iPhone).
+    # FASTDDS=0 sur le Wi-Fi du robot Robot-UGM, où le multicast passe.
+    if [ "${FASTDDS:-1}" = "1" ]; then
+        DDS_ARGS=(-e FASTRTPS_DEFAULT_PROFILES_FILE=/etc/fastdds_peers.xml
+                  -v "${HERE}/fastdds_peers.xml:/etc/fastdds_peers.xml:ro")
+    else
+        echo "== Sans profil Fast DDS (découverte multicast standard)" >&2
+    fi
 else
     DOMAIN="${ROS_DOMAIN_ID:-43}"; echo "== Mode SIMULATION (ROS_DOMAIN_ID=${DOMAIN})" >&2
 fi
@@ -54,6 +64,7 @@ docker run "${TTY_ARGS[@]}" --rm \
     "${DDS_ARGS[@]}" \
     -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
     -v "${WS_SRC}:/root/ros2_ws/src:rw" \
+    -v "${MAPS}:/root/maps:rw" \
     -v robot_assistance_build:/root/ros2_ws/build \
     -v robot_assistance_install:/root/ros2_ws/install \
     -v robot_assistance_log:/root/ros2_ws/log \
