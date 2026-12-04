@@ -28,8 +28,12 @@ fi
 TTY_ARGS=(-i)
 [ -t 0 ] && TTY_ARGS=(-it)
 
+DDS_ARGS=()
 if [ "${ROBOT:-0}" = "1" ]; then
     DOMAIN="${ROS_DOMAIN_ID:-42}"; echo "== Mode ROBOT RÉEL (ROS_DOMAIN_ID=${DOMAIN})" >&2
+    # Découverte unicast vers la Jetson (réseaux sans multicast, ex. partage iPhone)
+    DDS_ARGS=(-e FASTRTPS_DEFAULT_PROFILES_FILE=/etc/fastdds_peers.xml
+              -v "${HERE}/fastdds_peers.xml:/etc/fastdds_peers.xml:ro")
 else
     DOMAIN="${ROS_DOMAIN_ID:-43}"; echo "== Mode SIMULATION (ROS_DOMAIN_ID=${DOMAIN})" >&2
 fi
@@ -47,6 +51,7 @@ docker run "${TTY_ARGS[@]}" --rm \
     -e ROS_DOMAIN_ID="${DOMAIN}" \
     "${XAUTH_ARGS[@]}" \
     "${GPU_ARGS[@]}" \
+    "${DDS_ARGS[@]}" \
     -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
     -v "${WS_SRC}:/root/ros2_ws/src:rw" \
     -v robot_assistance_build:/root/ros2_ws/build \
