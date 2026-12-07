@@ -38,7 +38,15 @@ ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true   # cartograp
 ros2 launch nav2_bringup navigation_launch.py use_sim_time:=true     # navigation
 ```
 
-Robot réel (pilote lancé sur la Jetson : `ros2 launch turtlebot3_bringup robot.launch.py`, robot immobile 5 s pour la calibration du gyroscope), depuis un conteneur `ROBOT=1` :
+**Démarrage du robot réel, dans cet ordre :**
+1. Brancher la batterie 12 V.
+2. Allumer l'**OpenCR en premier**. Si elle démarre sans le 12 V, les moteurs restent inertes même après `/motor_power`.
+3. Allumer la Jetson, robot posé et immobile.
+4. Lancer le pilote sur la Jetson avec le chien de garde : `ros2 launch robot_base robot_bringup.launch.py`. Le robot doit rester immobile 5 s pour la calibration du gyroscope.
+
+Pour éteindre : `sudo poweroff` sur la Jetson, puis l'OpenCR sur OFF.
+
+Ensuite, depuis un conteneur `ROBOT=1` :
 ```bash
 ros2 launch turtlebot3_bringup rviz2.launch.py                  # visualisation
 ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.1 -p turn:=0.5

@@ -7,7 +7,15 @@ une vitesse nulle : le firmware TurtleBot3 de l'OpenCR n'a pas d'arrêt automati
 """
 import rclpy
 from rclpy.node import Node
+from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy
 from geometry_msgs.msg import Twist
+
+# Entrée en « best effort », profondeur 1 : pas de renvoi des messages perdus. Avec la QoS
+# fiable, à la reconnexion du Wi-Fi l'émetteur rejouait ses 10 dernières commandes d'un coup
+# (essai du 07/12) ; une commande de vitesse est republiée en continu, seule la dernière compte.
+# Compatible avec les émetteurs fiables (téléop, Nav2).
+QOS_CMD = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT,
+                     history=HistoryPolicy.KEEP_LAST)
 
 
 def borne(v, vmax):
@@ -21,7 +29,7 @@ class CmdVelWatchdog(Node):
         self.max_lin = self.declare_parameter('max_linear', 0.15).value
         self.max_ang = self.declare_parameter('max_angular', 1.0).value
         self.pub = self.create_publisher(Twist, 'cmd_vel_robot', 10)
-        self.create_subscription(Twist, 'cmd_vel', self.on_cmd, 10)
+        self.create_subscription(Twist, 'cmd_vel', self.on_cmd, QOS_CMD)
         self.derniere = None        # instant de la dernière commande reçue
         self.arrets_restants = 3    # vitesse nulle envoyée 3 fois (démarrage = robot à l'arrêt)
         self.create_timer(0.05, self.verifier)
