@@ -38,6 +38,12 @@ ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true   # cartograp
 ros2 launch nav2_bringup navigation_launch.py use_sim_time:=true     # navigation
 ```
 
+Navigation avec nos paramètres (paquet `robot_nav` : 0,15 m/s, 1,0 rad/s, accélérations douces, encombrement réel 250 × 286 mm) :
+```bash
+ros2 launch robot_nav nav_sim.launch.py      # Gazebo + Nav2 + RViz (2D Pose Estimate, puis Nav2 Goal)
+ros2 run robot_nav test_nav_sim              # test : 5 objectifs + bilan vitesses/accélérations
+```
+
 **Démarrage du robot réel, dans cet ordre :**
 1. Brancher la batterie 12 V.
 2. Allumer l'**OpenCR en premier**. Si elle démarre sans le 12 V, les moteurs restent inertes même après `/motor_power`.
