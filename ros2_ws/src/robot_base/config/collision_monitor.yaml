@@ -1,0 +1,39 @@
+# Arrêt / ralentissement près d'un obstacle (nav2_collision_monitor, Humble).
+# Chaîne : chien de garde (entrée) -> /cmd_vel_entree -> collision_monitor -> /cmd_vel_secu
+#          -> chien de garde (délai) -> /cmd_vel_robot. Voir launch/securite.launch.py.
+# Zones dans base_footprint (axe des roues), robot 250 x 286 mm : avant à x = +0,125 m.
+# Humble : les zones ignorent le sens de marche -> zones AVANT seulement (une zone arrière
+# bloquerait aussi la marche avant contre un mur). Le recul n'est pas protégé.
+collision_monitor:
+  ros__parameters:
+    base_frame_id: "base_footprint"
+    odom_frame_id: "odom"
+    cmd_vel_in_topic: "cmd_vel_entree"
+    cmd_vel_out_topic: "cmd_vel_secu"
+    transform_tolerance: 0.5
+    source_timeout: 1.0          # s ; LiDAR LDS-02 à 5 Hz
+    base_shift_correction: True
+    stop_pub_timeout: 2.0
+    polygons: ["ZoneArret", "ZoneRalenti"]
+    ZoneArret:                   # ≈ 17 cm devant le robot, ±18 cm : vitesse nulle
+      type: "polygon"
+      points: [0.30, 0.18, 0.30, -0.18, 0.10, -0.18, 0.10, 0.18]
+      action_type: "stop"
+      max_points: 3              # au-delà de 3 points LiDAR dans la zone : action
+      visualize: True
+      polygon_pub_topic: "zone_arret"
+      enabled: True
+    ZoneRalenti:                 # jusqu'à ≈ 37 cm devant, ±25 cm : vitesse x 0,4
+      type: "polygon"
+      points: [0.50, 0.25, 0.50, -0.25, 0.10, -0.25, 0.10, 0.25]
+      action_type: "slowdown"
+      max_points: 3
+      slowdown_ratio: 0.4
+      visualize: True
+      polygon_pub_topic: "zone_ralenti"
+      enabled: True
+    observation_sources: ["scan"]
+    scan:
+      type: "scan"
+      topic: "/scan"
+      enabled: True

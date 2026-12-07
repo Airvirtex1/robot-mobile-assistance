@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Chien de garde des commandes de vitesse (tourne sur la Jetson).
 
-/cmd_vel (PC, téléop, Nav2) -> [limitation des vitesses] -> /cmd_vel_robot (turtlebot3_node).
+Sans moniteur :  /cmd_vel -> [limites] -> /cmd_vel_robot (turtlebot3_node).
+Avec moniteur (paramètre `moniteur`, cf. launch/securite.launch.py) :
+  /cmd_vel -> [limites] -> /cmd_vel_entree -> collision_monitor -> /cmd_vel_secu -> [délai] -> /cmd_vel_robot
+L'entrée en best effort écarte les commandes rejouées à la reconnexion du Wi-Fi ; le délai est
+mesuré en sortie du moniteur : s'il plante ou si le PC se tait, le robot s'arrête quand même.
 Sans commande depuis `timeout` s (Wi-Fi coupé, PC planté, téléop fermée), il publie
 une vitesse nulle : le firmware TurtleBot3 de l'OpenCR n'a pas d'arrêt automatique court.
 """
@@ -28,20 +32,33 @@ class CmdVelWatchdog(Node):
         self.timeout = self.declare_parameter('timeout', 0.5).value
         self.max_lin = self.declare_parameter('max_linear', 0.15).value
         self.max_ang = self.declare_parameter('max_angular', 1.0).value
+        self.moniteur = self.declare_parameter('moniteur', False).value
         self.pub = self.create_publisher(Twist, 'cmd_vel_robot', 10)
-        self.create_subscription(Twist, 'cmd_vel', self.on_cmd, QOS_CMD)
+        if self.moniteur:
+            self.pub_entree = self.create_publisher(Twist, 'cmd_vel_entree', 10)
+            self.create_subscription(Twist, 'cmd_vel', self.on_entree, QOS_CMD)
+            self.create_subscription(Twist, 'cmd_vel_secu', self.on_cmd, 10)  # local, fiable
+        else:
+            self.create_subscription(Twist, 'cmd_vel', self.on_cmd, QOS_CMD)
         self.derniere = None        # instant de la dernière commande reçue
         self.arrets_restants = 3    # vitesse nulle envoyée 3 fois (démarrage = robot à l'arrêt)
         self.create_timer(0.05, self.verifier)
         self.get_logger().info(
             f'Chien de garde actif : arrêt après {self.timeout} s sans commande, '
-            f'max {self.max_lin} m/s et {self.max_ang} rad/s')
+            f'max {self.max_lin} m/s et {self.max_ang} rad/s'
+            + (', via collision_monitor' if self.moniteur else ''))
 
-    def on_cmd(self, m: Twist):
+    def bornee(self, m: Twist) -> Twist:
         out = Twist()
         out.linear.x = borne(m.linear.x, self.max_lin)
         out.angular.z = borne(m.angular.z, self.max_ang)
-        self.pub.publish(out)
+        return out
+
+    def on_entree(self, m: Twist):
+        self.pub_entree.publish(self.bornee(m))
+
+    def on_cmd(self, m: Twist):
+        self.pub.publish(self.bornee(m))
         if self.derniere is None or self.arrets_restants:
             self.get_logger().info('Commandes reçues : transmission au robot')
         self.derniere = self.get_clock().now()

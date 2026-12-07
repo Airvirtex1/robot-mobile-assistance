@@ -20,5 +20,6 @@ setup(
     license='MIT',
     entry_points={'console_scripts': [
         'test_nav_sim = robot_nav.test_nav_sim:main',
+        'test_securite_sim = robot_nav.test_securite_sim:main',
     ]},
 )

@@ -42,7 +42,9 @@ Navigation avec nos paramètres (paquet `robot_nav` : 0,15 m/s, 1,0 rad/s, accé
 ```bash
 ros2 launch robot_nav nav_sim.launch.py      # Gazebo + Nav2 + RViz (2D Pose Estimate, puis Nav2 Goal)
 ros2 run robot_nav test_nav_sim              # test : 5 objectifs + bilan vitesses/accélérations
+ros2 run robot_nav test_securite_sim         # test : robot poussé vers un pilier, ralentit puis s'arrête
 ```
+La simulation reprend la chaîne de commande du robot réel (`robot_base/launch/securite.launch.py`) : `/cmd_vel` → chien de garde → `collision_monitor` (arrêt à ≈ 17 cm, ralentissement à ≈ 37 cm devant) → chien de garde → `/cmd_vel_robot`.
 
 **Démarrage du robot réel, dans cet ordre :**
 1. Brancher la batterie 12 V.

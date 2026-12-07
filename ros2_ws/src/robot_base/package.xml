@@ -9,5 +9,7 @@
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>python3-pyqt5</exec_depend>
   <exec_depend>turtlebot3_bringup</exec_depend>
+  <exec_depend>nav2_collision_monitor</exec_depend>
+  <exec_depend>nav2_lifecycle_manager</exec_depend>
   <export><build_type>ament_python</build_type></export>
 </package>
