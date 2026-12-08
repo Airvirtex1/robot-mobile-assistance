@@ -16,6 +16,10 @@
 #         ROBOT=1 FASTDDS=0 ./run.sh   # robot réel sur Robot-UGM (multicast OK, sans profil unicast)
 #
 # Les cartes sauvegardées dans /root/maps arrivent dans maps/ du dépôt.
+# Gazebo hors ligne : sans base de modèles en ligne (GAZEBO_MODEL_DATABASE_URI vide), avec
+# ground_plane et sun pris dans /usr/share/gazebo-11/models. Essai du 08/12 : le
+# téléchargement en ligne faisait échouer spawn_entity (délai dépassé) ; base coupée sans
+# ce chemin, le monde n'avait plus de sol et le robot tombait.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -59,6 +63,8 @@ docker run "${TTY_ARGS[@]}" --rm \
     -e LIBGL_ALWAYS_SOFTWARE="${LIBGL_ALWAYS_SOFTWARE:-0}" \
     -e XDG_RUNTIME_DIR=/tmp/runtime-root \
     -e ROS_DOMAIN_ID="${DOMAIN}" \
+    -e GAZEBO_MODEL_DATABASE_URI= \
+    -e GAZEBO_MODEL_PATH=/opt/ros/humble/share/turtlebot3_gazebo/models:/usr/share/gazebo-11/models \
     "${XAUTH_ARGS[@]}" \
     "${GPU_ARGS[@]}" \
     "${DDS_ARGS[@]}" \
