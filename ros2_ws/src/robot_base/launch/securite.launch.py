@@ -1,5 +1,7 @@
 """Chaîne de sécurité des commandes : chien de garde + collision_monitor.
 
+/scan -> [scan_filtre : échos du robot retirés] -> /scan_secu -> collision_monitor
+[contour_secu] -> /contour_secu : forme du polygone « approach » de collision_monitor
 /cmd_vel -> [chien de garde : limites] -> /cmd_vel_entree -> [collision_monitor]
          -> /cmd_vel_secu -> [chien de garde : délai 0,5 s] -> /cmd_vel_robot
 Inclus par robot_bringup.launch.py (robot réel) et robot_nav/nav_sim.launch.py (simulation).
@@ -22,6 +24,10 @@ def generate_launch_description():
         Node(package='robot_base', executable='cmd_vel_watchdog', output='screen',
              parameters=[os.path.join(cfg, 'watchdog.yaml'),
                          {'moniteur': True, 'use_sim_time': sim}]),
+        Node(package='robot_base', executable='scan_filtre', output='screen',
+             parameters=[{'use_sim_time': sim}]),
+        Node(package='robot_base', executable='contour_secu', output='screen',
+             parameters=[os.path.join(cfg, 'collision_monitor.yaml'), {'use_sim_time': sim}]),
         Node(package='nav2_collision_monitor', executable='collision_monitor', output='screen',
              parameters=[os.path.join(cfg, 'collision_monitor.yaml'), {'use_sim_time': sim}]),
         Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',

@@ -21,5 +21,7 @@ setup(
     entry_points={'console_scripts': [
         'cmd_vel_watchdog = robot_base.cmd_vel_watchdog:main',
         'teleop_zqsd = robot_base.teleop_zqsd:main',
+        'scan_filtre = robot_base.scan_filtre:main',
+        'contour_secu = robot_base.contour_secu:main',
     ]},
 )

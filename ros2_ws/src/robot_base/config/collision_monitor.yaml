@@ -1,9 +1,15 @@
 # Arrêt / ralentissement près d'un obstacle (nav2_collision_monitor, Humble).
 # Chaîne : chien de garde (entrée) -> /cmd_vel_entree -> collision_monitor -> /cmd_vel_secu
 #          -> chien de garde (délai) -> /cmd_vel_robot. Voir launch/securite.launch.py.
-# Zones dans base_footprint (axe des roues), robot 250 x 286 mm : avant à x = +0,125 m.
-# Humble : les zones ignorent le sens de marche -> zones AVANT seulement (une zone arrière
-# bloquerait aussi la marche avant contre un mur). Le recul n'est pas protégé.
+# Zones dans base_footprint (axe des roues), robot 250 x 286 mm : x de -0,125 à +0,125 m.
+# Arrêt par « approach » et non par une zone « stop » : une zone stop ignore le sens de la
+# commande et bloquait tout, recul compris, une fois le robot près d'un mur (essai du 07/12).
+# « approach » projette le contour du robot selon la commande reçue : il freine ce qui va
+# vers l'obstacle et laisse passer ce qui s'en éloigne ; avant, arrière et rotations sont
+# protégés. Le robot s'arrête au bord du contour, à ±1,5 cm (simulation du 07/12).
+# Humble : un polygone « approach » IGNORE ses `points` et lit sa forme sur footprint_topic
+# (défaut : contour du costmap local de Nav2, absent en téléop). Le contour est publié par
+# robot_base/contour_secu (section contour_secu ci-dessous) sur /contour_secu.
 collision_monitor:
   ros__parameters:
     base_frame_id: "base_footprint"
@@ -14,14 +20,16 @@ collision_monitor:
     source_timeout: 1.0          # s ; LiDAR LDS-02 à 5 Hz
     base_shift_correction: True
     stop_pub_timeout: 2.0
-    polygons: ["ZoneArret", "ZoneRalenti"]
-    ZoneArret:                   # ≈ 17 cm devant le robot, ±18 cm : vitesse nulle
+    polygons: ["ContourRobot", "ZoneRalenti"]
+    ContourRobot:                # contour du robot + marge ; collision prévue < 1,2 s : on freine
       type: "polygon"
-      points: [0.30, 0.18, 0.30, -0.18, 0.10, -0.18, 0.10, 0.18]
-      action_type: "stop"
-      max_points: 3              # au-delà de 3 points LiDAR dans la zone : action
+      footprint_topic: "/contour_secu"   # forme : section contour_secu en fin de fichier
+      action_type: "approach"
+      time_before_collision: 1.2 # s ; vitesse réduite pour garder au moins ce délai
+      simulation_time_step: 0.05 # s ; pas de la projection (≈ 7 mm à 0,15 m/s)
+      max_points: 3              # au-delà de 3 points LiDAR touchés : action
       visualize: True
-      polygon_pub_topic: "zone_arret"
+      polygon_pub_topic: "contour_robot"
       enabled: True
     ZoneRalenti:                 # jusqu'à ≈ 37 cm devant, ±25 cm : vitesse x 0,4
       type: "polygon"
@@ -35,5 +43,11 @@ collision_monitor:
     observation_sources: ["scan"]
     scan:
       type: "scan"
-      topic: "/scan"
+      topic: "/scan_secu"        # /scan sans les échos du robot (scan_filtre)
       enabled: True
+
+contour_secu:
+  ros__parameters:
+    # Contour du robot (x de -0,125 à +0,125 m, y ±0,143 m) + 2 cm, et 12,5 cm devant :
+    # arrêt à ≈ 12 cm d'un obstacle devant, ≈ 2 cm derrière et sur les côtés.
+    points: [0.25, 0.163, 0.25, -0.163, -0.145, -0.163, -0.145, 0.163]
