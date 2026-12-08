@@ -8,7 +8,9 @@ Prérequis : TURTLEBOT3_MODEL=burger, LDS_MODEL=LDS-02, OpenCR démarrée avec l
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import GroupAction, IncludeLaunchDescription
+from launch.actions import EmitEvent, GroupAction, IncludeLaunchDescription, LogInfo, RegisterEventHandler
+from launch.event_handlers import OnProcessExit
+from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import SetRemap
 
@@ -24,4 +26,11 @@ def generate_launch_description():
         # Chien de garde + collision_monitor (paquets ros-humble-nav2-collision-monitor et
         # ros-humble-nav2-lifecycle-manager requis sur la Jetson).
         IncludeLaunchDescription(PythonLaunchDescriptionSource(securite)),
+        # Un nœud qui meurt arrête tout le launch : le service robot-bringup (Restart=always)
+        # relance alors l'ensemble. Sans cela, le launch continuait sans pilote moteur
+        # (essai du 07/12 : turtlebot3_node tué, rien n'était relancé).
+        RegisterEventHandler(OnProcessExit(on_exit=lambda event, context: [
+            LogInfo(msg=f'{event.action.name} s\'est arrêté : arrêt du bringup complet'),
+            EmitEvent(event=Shutdown(reason='un nœud du bringup est mort')),
+        ])),
     ])

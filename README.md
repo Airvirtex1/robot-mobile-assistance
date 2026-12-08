@@ -49,8 +49,12 @@ La simulation reprend la chaîne de commande du robot réel (`robot_base/launch/
 **Démarrage du robot réel, dans cet ordre :**
 1. Brancher la batterie 12 V.
 2. Allumer l'**OpenCR en premier**. Si elle démarre sans le 12 V, les moteurs restent inertes même après `/motor_power`.
-3. Allumer la Jetson, robot posé et immobile.
-4. Lancer le pilote sur la Jetson avec le chien de garde : `ros2 launch robot_base robot_bringup.launch.py`. Le robot doit rester immobile 5 s pour la calibration du gyroscope.
+3. Allumer la Jetson, robot posé et **immobile**. Le service `robot-bringup` lance seul le pilote, le chien de garde et le couple moteur, avec la calibration du gyroscope (5 s).
+
+Service `robot-bringup` (fichiers dans `ros2_ws/src/robot_base/systemd/`) :
+- installation, une seule fois : `sudo bash ~/ros2_ws/src/robot_base/systemd/install_service.sh` ;
+- logs : `journalctl -u robot-bringup -f` ;
+- bringup manuel (`ros2 launch robot_base robot_bringup.launch.py`) : faire d'abord `sudo systemctl stop robot-bringup`.
 
 Pour éteindre : `sudo poweroff` sur la Jetson, puis l'OpenCR sur OFF.
 

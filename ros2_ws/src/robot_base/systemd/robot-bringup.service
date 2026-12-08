@@ -1,0 +1,28 @@
+# Bringup du robot réel au démarrage de la Jetson : pilote TurtleBot3 + chien de garde.
+# Installation : sudo bash ~/ros2_ws/src/robot_base/systemd/install_service.sh
+# Logs : journalctl -u robot-bringup -f   ·   Arrêt : sudo systemctl stop robot-bringup
+# Le robot doit être IMMOBILE au démarrage de la Jetson (calibration du gyroscope, 5 s).
+[Unit]
+Description=Robot UGM : bringup TurtleBot3 + chien de garde /cmd_vel
+After=network-online.target robot-lan-nat.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jetson205
+Environment=ROS_DOMAIN_ID=42 TURTLEBOT3_MODEL=burger LDS_MODEL=LDS-02
+ExecStart=/bin/bash /home/jetson205/ros2_ws/src/robot_base/systemd/robot-bringup.sh
+# Couple moteur après le démarrage ; « - » : un échec n'arrête pas le service.
+ExecStartPost=-/bin/bash /home/jetson205/ros2_ws/src/robot_base/systemd/motor_on.sh
+# Le pilote du LiDAR (ld08_driver) plante sur SIGTERM : arrêt du launch par SIGINT.
+KillSignal=SIGINT
+TimeoutStopSec=15
+# motor_on.sh peut attendre jusqu'à 120 s (défaut systemd : 90 s).
+TimeoutStartSec=150
+# always : un launch arrêté parce qu'un nœud est mort se termine avec le code 0.
+# Un « systemctl stop » volontaire n'est pas relancé.
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
