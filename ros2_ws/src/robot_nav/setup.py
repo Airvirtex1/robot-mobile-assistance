@@ -12,6 +12,7 @@ setup(
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + '/launch', glob('launch/*.py')),
         ('share/' + package_name + '/config', glob('config/*.yaml')),
+        ('share/' + package_name + '/worlds', glob('worlds/*.world')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -21,5 +22,6 @@ setup(
     entry_points={'console_scripts': [
         'test_nav_sim = robot_nav.test_nav_sim:main',
         'test_securite_sim = robot_nav.test_securite_sim:main',
+        'carte_vers_monde = robot_nav.carte_vers_monde:main',
     ]},
 )
