@@ -37,4 +37,4 @@ Un message de commit clair et explicite aide aussi le journal de stage, qui est 
 Chaque choix structurant (capteurs, microcontrôleur, middleware…) est consigné dans `docs/decisions/NNNN-titre.md` (voir [le modèle](docs/decisions/0000-modele.md)).
 
 ## Auteur
-Matéo Repullès — stagiaire ingénieur (Efrei Paris)
+Matéo Repulles — stagiaire ingénieur (Efrei Paris)

@@ -113,7 +113,7 @@ gantt
 - [ ] **Recalage de l'estimation** avec les mesures réelles
 
 ### P1 — Socle et navigation (14/12 → 06/01)
-- Socle selon l'ADR 0001. Hypothèse optimisée : **on garde la pile V1** et on corrige son déploiement sur la Jetson.
+- Socle selon l'ADR 0001 : **migration vers ROS 2 Humble + Nav2** (décidée le 2026-12-03, +40 à 60 h à intégrer au recalage #12) : installation sur la Jetson (SSD), bringup TurtleBot3, `slam_toolbox`, Nav2.
 - Sécurité : vitesse et accélérations limitées (stabilité), emprise réelle dans la garde anti-collision, arrêt d'urgence
 - Cartographie d'une zone de l'école (un couloir et quelques salles), localisation, navigation, zones interdites
 - **M1 :** le robot rejoint seul une salle de la zone, sans collision, dans ≥ 90 % des essais

@@ -125,17 +125,18 @@ Le logiciel est une application Python maison **sans ROS**. Elle propose déjà 
 - [x] Code et documentation de la V1 : récupérés le 2026-12-02 → [audit](../audit-v1.md)
 - [ ] Historique git de la V1 et contact du stagiaire précédent ?
 - [ ] Modèles exacts restants : Jetson (+ JetPack), caméra, écran, micro et enceintes, batterie. Connus : LDS-02, Dynamixel XL430, OpenCR 1.0, Burger
-- [ ] Garde-t-on la base Burger ou un budget est-il prévu pour une base plus rapide et plus stable sous la structure de 1,20 m ?
+- [x] Base Burger conservée, améliorable par impression 3D → [ADR 0002](../decisions/0002-base-mobile.md) (2026-12-03)
 - [ ] Dimensions et masse de la structure ; hauteur de l'écran, de la caméra et du LiDAR
 - [x] Stack logicielle : Python maison, sans ROS. Rôle de la Raspberry Pi : aucun dans le code → vérifier sur le robot
-- [ ] Bâtiment : étages, ascenseurs, zones autorisées, Wi-Fi
-- [ ] Base de données des personnes : qui est enregistré, et qui est responsable du traitement RGPD à l'école (DPO) ?
-- [ ] LLM local ou cloud : contraintes de l'école sur l'envoi de données à l'extérieur
+- [ ] Bâtiment : étages, ascenseurs, zones autorisées
+- [ ] Réseau : pas de réseau dédié au robot pour l'instant → **liste de composants à fournir au tuteur** (2026-12-03)
+- [x] Données personnelles : *« tant que les données restent en local, pas de problème »* (tuteur, 2026-12-03). Qui est enregistré dans la base : à préciser
+- [x] LLM : cloud (Anthropic), clé d'API fournie → [ADR 0003](../decisions/0003-llm-local-ou-cloud.md). ⚠️ Envoi des transcriptions à confirmer
 - [ ] Budget pour du matériel supplémentaire (micro, arrêt d'urgence, station de recharge)
 - [ ] Dates du stage, rythme des points avec le tuteur
 
 ## Historique
 | Version | Date | Auteur | Modifications |
 |---------|------|--------|---------------|
-| 0.1 | 2026-12-01 | Matéo Repullès | Premier brouillon, avant l'audit de la V1 |
-| 0.2 | 2026-12-02 | Matéo Repullès | Intégration de l'audit de la V1 (existant, contraintes plateforme et architecture) |
+| 0.1 | 2026-12-01 | Matéo Repulles | Premier brouillon, avant l'audit de la V1 |
+| 0.2 | 2026-12-02 | Matéo Repulles | Intégration de l'audit de la V1 (existant, contraintes plateforme et architecture) |
