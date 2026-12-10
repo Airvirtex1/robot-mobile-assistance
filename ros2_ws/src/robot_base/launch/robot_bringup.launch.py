@@ -25,7 +25,9 @@ def generate_launch_description():
         ]),
         # Chien de garde + collision_monitor (paquets ros-humble-nav2-collision-monitor et
         # ros-humble-nav2-lifecycle-manager requis sur la Jetson).
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(securite)),
+        # facteur_rotation = voie effective 0,30 m / voie supposée par l'OpenCR 0,160 m.
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(securite),
+                                 launch_arguments={'facteur_rotation': '1.87'}.items()),
         # Un nœud qui meurt arrête tout le launch : le service robot-bringup (Restart=always)
         # relance alors l'ensemble. Sans cela, le launch continuait sans pilote moteur
         # (essai du 07/12 : turtlebot3_node tué, rien n'était relancé).

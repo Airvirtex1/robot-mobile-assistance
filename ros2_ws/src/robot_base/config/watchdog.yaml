@@ -3,4 +3,7 @@ cmd_vel_watchdog:
   ros__parameters:
     timeout: 0.5        # s sans commande avant l'arrêt
     max_linear: 0.15    # m/s (max du Burger : 0.22)
-    max_angular: 1.0    # rad/s (max du Burger : 2.84)
+    max_angular: 1.0    # rad/s, vitesse réelle du robot
+    voie: 0.30          # m, voie effective (encodeurs / gyroscope, essai du 10/12)
+    max_roue: 0.22      # m/s par roue : au-delà, v et w sont réduits ensemble
+    # facteur_rotation : argument de securite.launch.py (1,0 en simulation, 1,87 sur le robot)

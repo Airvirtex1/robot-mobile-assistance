@@ -8,6 +8,11 @@ L'entrée en best effort écarte les commandes rejouées à la reconnexion du Wi
 mesuré en sortie du moniteur : s'il plante ou si le PC se tait, le robot s'arrête quand même.
 Sans commande depuis `timeout` s (Wi-Fi coupé, PC planté, téléop fermée), il publie
 une vitesse nulle : le firmware TurtleBot3 de l'OpenCR n'a pas d'arrêt automatique court.
+
+Rotation : l'OpenCR calcule les vitesses de roues avec la voie du Burger d'origine (0,160 m),
+alors que celle du robot est proche de 0,30 m : il tournait à 0,53 rad/s pour 1,0 demandé (essai
+du 10/12). `facteur_rotation` corrige la commande au dernier étage, juste avant l'OpenCR : tous
+les topics en amont (dont ceux de collision_monitor) portent les vitesses réelles du robot.
 """
 import rclpy
 from rclpy.node import Node
@@ -26,12 +31,22 @@ def borne(v, vmax):
     return max(-vmax, min(vmax, v))
 
 
+def limite_roues(v, w, voie, max_roue):
+    """Réduit v et w ensemble (même courbe) si la roue extérieure dépasse max_roue (m/s)."""
+    roue = abs(v) + abs(w) * voie / 2
+    k = min(1.0, max_roue / roue) if roue > 0 else 1.0
+    return v * k, w * k
+
+
 class CmdVelWatchdog(Node):
     def __init__(self):
         super().__init__('cmd_vel_watchdog')
         self.timeout = self.declare_parameter('timeout', 0.5).value
         self.max_lin = self.declare_parameter('max_linear', 0.15).value
         self.max_ang = self.declare_parameter('max_angular', 1.0).value
+        self.voie = self.declare_parameter('voie', 0.30).value
+        self.max_roue = self.declare_parameter('max_roue', 0.22).value
+        self.facteur_rotation = self.declare_parameter('facteur_rotation', 1.0).value
         self.moniteur = self.declare_parameter('moniteur', False).value
         self.pub = self.create_publisher(Twist, 'cmd_vel_robot', 10)
         if self.moniteur:
@@ -45,20 +60,24 @@ class CmdVelWatchdog(Node):
         self.create_timer(0.05, self.verifier)
         self.get_logger().info(
             f'Chien de garde actif : arrêt après {self.timeout} s sans commande, '
-            f'max {self.max_lin} m/s et {self.max_ang} rad/s'
+            f'max {self.max_lin} m/s et {self.max_ang} rad/s, '
+            f'roues {self.max_roue} m/s, rotation x{self.facteur_rotation}'
             + (', via collision_monitor' if self.moniteur else ''))
 
     def bornee(self, m: Twist) -> Twist:
         out = Twist()
-        out.linear.x = borne(m.linear.x, self.max_lin)
-        out.angular.z = borne(m.angular.z, self.max_ang)
+        out.linear.x, out.angular.z = limite_roues(
+            borne(m.linear.x, self.max_lin), borne(m.angular.z, self.max_ang),
+            self.voie, self.max_roue)
         return out
 
     def on_entree(self, m: Twist):
         self.pub_entree.publish(self.bornee(m))
 
     def on_cmd(self, m: Twist):
-        self.pub.publish(self.bornee(m))
+        out = self.bornee(m)
+        out.angular.z *= self.facteur_rotation   # voie réelle -> voie supposée par l'OpenCR
+        self.pub.publish(out)
         if self.derniere is None or self.arrets_restants:
             self.get_logger().info('Commandes reçues : transmission au robot')
         self.derniere = self.get_clock().now()
