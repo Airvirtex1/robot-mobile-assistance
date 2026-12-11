@@ -172,8 +172,9 @@ controller_server:
       trans_stopped_velocity: 0.25
       short_circuit_trajectory_evaluation: True
       stateful: True
-      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
+      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "ObstacleFootprint", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
       BaseObstacle.scale: 0.02
+      ObstacleFootprint.scale: 0.02   # contour entier ; BaseObstacle ne regarde que le centre
       PathAlign.scale: 32.0
       PathAlign.forward_point_distance: 0.1
       GoalAlign.scale: 24.0
@@ -196,11 +197,22 @@ local_costmap:
       width: 3
       height: 3
       resolution: 0.05
-      # Encombrement réel au sol : 250 mm (long.) x 286 mm (larg., roues comprises).
-      # HYPOTHÈSE : axe des roues (base_link) au centre de la longueur, à vérifier.
-      footprint: "[[0.125, 0.143], [0.125, -0.143], [-0.125, -0.143], [-0.125, 0.143]]"
+      # Même contour que l'arrêt d'obstacle (contour_secu, robot_base/config/collision_monitor.yaml)
+      # une fois footprint_padding ajouté : 25 cm devant, 14,5 cm derrière, ±16,3 cm. Plus petit,
+      # Nav2 s'approche trop et la sécurité bloque tout, recul compris (simulation du 10/12).
+      # Robot réel au sol : 250 x 286 mm. HYPOTHÈSE : axe des roues (base_link) au centre.
+      footprint: "[[0.23, 0.143], [0.23, -0.143], [-0.125, -0.143], [-0.125, 0.143]]"
       footprint_padding: 0.02
       plugins: ["voxel_layer", "inflation_layer"]
+      # Zones interdites : activées par nav_sim.launch.py si la carte a un fichier _zones.yaml.
+      keepout_filter:
+        plugin: "nav2_costmap_2d::KeepoutFilter"
+        enabled: True
+        filter_info_topic: "/info_zones"
+      inflation_zones:         # gonfle aussi les zones : les filtres passent après inflation_layer
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.55
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 3.0
@@ -238,13 +250,24 @@ global_costmap:
       global_frame: map
       robot_base_frame: base_link
       use_sim_time: True
-      # Encombrement réel au sol : 250 mm (long.) x 286 mm (larg., roues comprises).
-      # HYPOTHÈSE : axe des roues (base_link) au centre de la longueur, à vérifier.
-      footprint: "[[0.125, 0.143], [0.125, -0.143], [-0.125, -0.143], [-0.125, 0.143]]"
+      # Même contour que l'arrêt d'obstacle (contour_secu, robot_base/config/collision_monitor.yaml)
+      # une fois footprint_padding ajouté : 25 cm devant, 14,5 cm derrière, ±16,3 cm. Plus petit,
+      # Nav2 s'approche trop et la sécurité bloque tout, recul compris (simulation du 10/12).
+      # Robot réel au sol : 250 x 286 mm. HYPOTHÈSE : axe des roues (base_link) au centre.
+      footprint: "[[0.23, 0.143], [0.23, -0.143], [-0.125, -0.143], [-0.125, 0.143]]"
       footprint_padding: 0.02
       resolution: 0.05
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+      # Zones interdites : activées par nav_sim.launch.py si la carte a un fichier _zones.yaml.
+      keepout_filter:
+        plugin: "nav2_costmap_2d::KeepoutFilter"
+        enabled: True
+        filter_info_topic: "/info_zones"
+      inflation_zones:         # gonfle aussi les zones : les filtres passent après inflation_layer
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.55
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: True
@@ -289,10 +312,28 @@ planner_server:
     use_sim_time: True
     planner_plugins: ["GridBased"]
     GridBased:
-      plugin: "nav2_navfn_planner/NavfnPlanner"
-      tolerance: 0.5
-      use_astar: false
+      # Vérifie le contour entier du robot (NavFn ne regarde que son centre et passait dans
+      # des trous trop étroits, entre les pieds d'une chaise : simulation du 10/12).
+      plugin: "nav2_smac_planner/SmacPlannerHybrid"
+      tolerance: 0.25
+      downsample_costmap: false
       allow_unknown: true
+      max_iterations: 1000000
+      max_on_approach_iterations: 1000
+      max_planning_time: 5.0
+      motion_model_for_search: "DUBIN"   # marche avant seulement, comme le contrôleur (min_vel_x 0)
+      angle_quantization_bins: 72
+      analytic_expansion_ratio: 3.5
+      analytic_expansion_max_length: 3.0
+      minimum_turning_radius: 0.20       # m ; le contrôleur peut tourner plus court (0,15 / 1,0)
+      reverse_penalty: 2.0
+      change_penalty: 0.0
+      non_straight_penalty: 1.2
+      cost_penalty: 2.0
+      retrospective_penalty: 0.015
+      lookup_table_size: 20.0
+      cache_obstacle_heuristic: false
+      smooth_path: true
 
 smoother_server:
   ros__parameters:

@@ -5,6 +5,9 @@ depuis la carte du labo (worlds/labo.world, voir carte_vers_monde) et cette mêm
 La pose initiale d'AMCL est réglée sur la pose d'apparition du robot : pas besoin de
 « 2D Pose Estimate ».
 
+Zones interdites (argument zones, true par défaut) : si <carte>_zones.yaml existe à côté de la
+carte, son masque est généré au lancement et appliqué aux deux costmaps (KeepoutFilter).
+
 Même chaîne de commande que le robot réel : Nav2 -> /cmd_vel -> chien de garde +
 collision_monitor (robot_base/securite.launch.py) -> /cmd_vel_robot -> Burger simulé
 (copie du modèle TurtleBot3 dont l'entraînement écoute /cmd_vel_robot).
@@ -28,6 +31,8 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
+from robot_nav.zones_vers_masque import fichier_zones, generer
+
 # Par monde : fichier .world, carte, pose d'apparition (x, y, lacet) dans le repère map.
 # tb3 : valeurs par défaut de TurtleBot3. labo : allée au nord de la table, point dégagé.
 MONDES = {
@@ -45,17 +50,40 @@ def chemin(paquet, fichier):
     return os.path.join(base, fichier)
 
 
-def params_avec_pose(params, pose):
-    """Copie de nav2_params.yaml où AMCL démarre sur la pose d'apparition du robot."""
+def params_sim(params, pose, zones):
+    """Copie de nav2_params.yaml : AMCL démarre sur la pose d'apparition du robot, et les
+    costmaps appliquent le filtre des zones interdites si `zones`."""
     with open(params) as f:
         p = yaml.safe_load(f)
     x, y, yaw = pose
     p['amcl']['ros__parameters'].update(
         set_initial_pose=True, initial_pose={'x': x, 'y': y, 'z': 0.0, 'yaw': yaw})
+    if zones:
+        for c in ('local_costmap', 'global_costmap'):
+            p[c][c]['ros__parameters']['filters'] = ['keepout_filter', 'inflation_zones']
     dst = os.path.join(tempfile.gettempdir(), 'nav2_params_sim.yaml')
     with open(dst, 'w') as f:
         yaml.safe_dump(p, f)
     return dst
+
+
+def serveurs_zones(carte):
+    """Nœuds qui publient le masque des zones interdites de la carte et son mode d'emploi."""
+    masque = os.path.join(tempfile.gettempdir(), 'masque_zones.yaml')
+    generer(carte, masque)
+    sim = {'use_sim_time': True}
+    return [
+        Node(package='nav2_map_server', executable='map_server', name='masque_zones',
+             output='screen', parameters=[sim, {'yaml_filename': masque, 'frame_id': 'map',
+                                                'topic_name': '/masque_zones'}]),
+        Node(package='nav2_map_server', executable='costmap_filter_info_server',
+             name='info_zones', output='screen',
+             parameters=[sim, {'type': 0, 'filter_info_topic': '/info_zones',
+                               'mask_topic': '/masque_zones', 'base': 0.0, 'multiplier': 1.0}]),
+        Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
+             name='lifecycle_manager_zones', output='screen',
+             parameters=[sim, {'autostart': True, 'node_names': ['masque_zones', 'info_zones']}]),
+    ]
 
 
 def modele_burger():
@@ -84,10 +112,12 @@ def lancement(context):
     gz_ros = get_package_share_directory('gazebo_ros')
     tb3_gz = get_package_share_directory('turtlebot3_gazebo')
     nav2 = get_package_share_directory('nav2_bringup')
-    params = params_avec_pose(
+    zones = (LaunchConfiguration('zones').perform(context).lower() == 'true'
+             and os.path.exists(fichier_zones(chemin(*carte))))
+    params = params_sim(
         os.path.join(get_package_share_directory('robot_nav'), 'config', 'nav2_params.yaml'),
-        (x0, y0, yaw0))
-    return [
+        (x0, y0, yaw0), zones)
+    return (serveurs_zones(chemin(*carte)) if zones else []) + [
         # Simulation
         inclure(os.path.join(gz_ros, 'launch', 'gzserver.launch.py'), {'world': chemin(*world)}),
         IncludeLaunchDescription(
@@ -116,5 +146,7 @@ def generate_launch_description():
         DeclareLaunchArgument('monde', default_value='tb3', description='tb3 ou labo'),
         DeclareLaunchArgument('gui', default_value='true', description='Fenêtre Gazebo'),
         DeclareLaunchArgument('rviz', default_value='true', description='Fenêtre RViz'),
+        DeclareLaunchArgument('zones', default_value='true',
+                              description='Appliquer les zones interdites de la carte'),
         OpaqueFunction(function=lancement),
     ])

@@ -23,5 +23,6 @@ setup(
         'test_nav_sim = robot_nav.test_nav_sim:main',
         'test_securite_sim = robot_nav.test_securite_sim:main',
         'carte_vers_monde = robot_nav.carte_vers_monde:main',
+        'zones_vers_masque = robot_nav.zones_vers_masque:main',
     ]},
 )
