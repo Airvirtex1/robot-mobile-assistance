@@ -29,13 +29,12 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 # Par monde : fichier .world, carte, pose d'apparition (x, y, lacet) dans le repère map.
-# tb3 : valeurs par défaut de TurtleBot3. labo : point libre sur 0,5 m autour, au centre
-# de la pièce ((0, 0), départ du SLAM, n'est libre que sur 0,2 m).
+# tb3 : valeurs par défaut de TurtleBot3. labo : allée au nord de la table, point dégagé.
 MONDES = {
     'tb3': (('turtlebot3_gazebo', 'worlds/turtlebot3_world.world'),
             ('turtlebot3_navigation2', 'map/map.yaml'), (-2.0, -0.5, 0.0)),
     'labo': (('robot_nav', 'worlds/labo.world'),
-             (None, 'labo_2026-12-04.yaml'), (3.21, -3.0, 0.0)),
+             (None, 'labo_2026-12-10.yaml'), (1.47, 4.12, 0.0)),
 }
 # Cartes du dépôt (maps/) : montées dans le conteneur en /root/maps (docker/run.sh).
 DOSSIER_CARTES = os.environ.get('ROBOT_MAPS', '/root/maps')
