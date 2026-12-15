@@ -1,6 +1,6 @@
 # Planning du stage
 
-> **Version 0.3 du 2026-12-02 (planning resserré, calendrier indonésien)**, à valider avec le tuteur.
+> **Version 0.4 du 2026-12-15 (bilan de P0, P1 détaillée par semaine)**, à valider avec le tuteur.
 > Stage à l'**UGM (Yogyakarta, Indonésie)**, du **mardi 2026-12-01 au vendredi 2027-04-30** (96 jours ouvrés, ~480 h disponibles). Horaires en **heure locale WIB (UTC+7)**.
 > **Cible de fin du projet et du rapport : vendredi 19 mars 2027**, soit 68 jours ouvrés (~340 h).
 > Ensuite : marge de sécurité jusqu'au 9 avril, puis temps libéré pour d'autres projets.
@@ -105,18 +105,33 @@ gantt
 ### P0 — Cadrage et prise en main (→ ven 11/12)
 - [x] Journal de stage automatique, repo GitHub, objectifs + CDC v0.1
 - [x] Audit de la V1 sur dossier → CDC v0.2 ; planning
-- [ ] Lancer la V1 sur le robot : modèle de Jetson, JetPack, ce qui marche réellement (§7 de l'audit)
-- [ ] Mesures : emprise au sol, masse, hauteurs ; test de stabilité au freinage
-- [ ] **Contacter le DPO de l'école** pour la reconnaissance faciale (RGPD *et* loi indonésienne sur les données personnelles, UU PDP n° 27/2022), le délai de réponse pouvant être long
-- [ ] ADR 0001 (garder la pile V1 ou migrer vers ROS 2), 0002 (base mobile), 0003 (LLM local ou cloud)
-- [ ] CDC v1.0 soumis au tuteur ; jalons et issues GitHub créés
-- [ ] **Recalage de l'estimation** avec les mesures réelles
+- [x] Lancer la V1 sur le robot : Orin Nano Super, JetPack 6.2, View360 v4 testé
+- [ ] Mesures : emprise au sol, masse, hauteurs ; test de stabilité au freinage (tranche aussi la marge avant du contour, 12,5 ou 8,5 cm, et la pièce qui dépasse à l'arrière droit)
+- [ ] **Contacter le DPO de l'école** pour la reconnaissance faciale (RGPD *et* loi indonésienne sur les données personnelles, UU PDP n° 27/2022), le délai de réponse pouvant être long. Mail en brouillon, contact à demander au tuteur
+- [x] ADR 0001 (migration vers ROS 2 Humble + Nav2), 0002 (base Burger conservée), 0003 (LLM cloud Anthropic) : acceptées le 03/12
+- [ ] CDC v1.0 soumis au tuteur (rédigé en anglais, à relire, envoyer et commiter) ; jalons et issues GitHub créés
+- [ ] Confirmer avec le tuteur l'envoi des transcriptions au LLM cloud (ADR 0003)
+- [ ] Fusionner les PR #18 (ADR 0001-0002) et #19 (simulation + sécurité)
+- [x] **Recalage de l'estimation** : voir le bilan ci-dessous
+
+**Bilan de P0 (15/12) :** M0 est partiellement atteint (ADR acceptées, CDC v1.0 rédigé mais pas encore envoyé). La migration vers ROS 2 (ADR 0001, issue #12) ajoutait 40 à 60 h à P1, mais une bonne partie du socle a été faite dès P0 : ROS 2 et firmware TurtleBot3 sur le robot, réseau `Robot-UGM`, SLAM du labo, chien de garde, arrêt d'obstacle et bringup systemd validés sur le robot réel, Nav2 en simulation sur la carte du labo (6 objectifs sur 7). **On garde donc les dates de P1** ; les points restants de P0 se traitent en début de P1 (15-16/12).
 
 ### P1 — Socle et navigation (14/12 → 06/01)
-- Socle selon l'ADR 0001. Hypothèse optimisée : **on garde la pile V1** et on corrige son déploiement sur la Jetson.
+- Socle selon l'ADR 0001 : **ROS 2 Humble + Nav2**, sécurité sur la Jetson (chien de garde, `collision_monitor`), Nav2 sur le PC dans un premier temps
 - Sécurité : vitesse et accélérations limitées (stabilité), emprise réelle dans la garde anti-collision, arrêt d'urgence
 - Cartographie d'une zone de l'école (un couloir et quelques salles), localisation, navigation, zones interdites
 - **M1 :** le robot rejoint seul une salle de la zone, sans collision, dans ≥ 90 % des essais
+
+Il reste 13 jours ouvrés au 15/12 (fériés les 24-25/12, 01/01 et 05/01).
+
+| Semaine | Objectifs |
+|---------|-----------|
+| **15 → 18/12** | Restes de P0 (CDC, DPO, PR, mesures). **Simulation terminée** (étape C) : objectifs du labo dans `test_nav_sim`, chaise retirée de la carte, orientation d'arrivée de l'objectif ouest. **Nav2 sur le robot réel** (étape D) : `nav_robot.launch.py` (Nav2 sur le PC, sécurité sur la Jetson), premiers trajets dans le labo, bruit de `/odom` à surveiller |
+| **21 → 23/12** | **Sécurité complète** : arrêt d'urgence (bouton et/ou logiciel), emprise réelle dans la garde, vitesses et accélérations validées après le test de freinage. **Fiabilité du socle** : plantage de `ld08_driver` à l'arrêt, démarrage de l'OpenCR sans le 12 V, alimentation et SSH du Pi |
+| **28 → 31/12** | **Carte de l'école** (couloir et quelques salles, autorisation du tuteur au préalable) et ses zones interdites ; navigation multi-salles |
+| **04 et 06/01** | **Campagne d'essais M1** (au moins 20 trajets : taux de réussite et collisions relevés), démo au tuteur, documentation de lancement, PR fusionnée |
+
+*Si l'avance le permet :* SLAM et Nav2 sur la Jetson, pour un robot autonome sans PC (utile pour P2, pas exigé pour M1).
 
 ### P2 — Accompagnement (07/01 → 18/01)
 - Base des salles, à partir des « lieux nommés » de la V1 ; choix de la destination à l'écran
@@ -156,7 +171,7 @@ gantt
 
 | Risque | Impact | Parade |
 |--------|--------|--------|
-| Pile V1 insuffisante à l'échelle de l'école | P1 (+40 à 60 h) | Décision à la fin de P0 ; migration ciblée (navigation seule) ; utilise la marge de fin |
+| Migration vers ROS 2 + Nav2 (ADR 0001, décidée) | P1 (+40 à 60 h) | Socle déjà largement fait en P0 ; sinon marge de fin |
 | Jetson trop faible pour le LLM ou la reconnaissance en local | P3, P4 | ADR 0003 dès P0 ; API cloud ou modèles plus petits |
 | Stabilité de la structure de 1,20 m | P1, P2 | Mesures en P0 ; vitesses et accélérations bridées |
 | Pas de feu vert RGPD / UU PDP | P4 | Démarche lancée en P0 ; repli par badge ou QR code |
@@ -169,3 +184,4 @@ gantt
 | 0.1 | 2026-12-02 | Première proposition, étalée sur les 22 semaines |
 | 0.2 | 2026-12-02 | Planning resserré : estimation de charge (~300 h probables), cible au 19/03, marge jusqu'au 09/04, temps libéré ensuite |
 | 0.3 | 2026-12-02 | Calendrier indonésien (stage à Yogyakarta, horaires WIB) : jours fériés et cuti bersama SKB 2027, Lebaran, plus de tampon fêtes ; P1 ramenée à 14 j |
+| 0.4 | 2026-12-15 | Bilan de P0 (ADR acceptées, restes reportés au début de P1) ; P1 adaptée à ROS 2 + Nav2 et détaillée par semaine ; risque « pile V1 » remplacé par la migration décidée |
