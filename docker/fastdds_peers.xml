@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Découverte ROS 2 (Fast DDS) en UNICAST entre le PC de développement et la Jetson.
+  Nécessaire sur les réseaux qui ne transmettent pas le multicast, comme le
+  partage de connexion iPhone (172.20.10.0/28).
+  ⚠️ Constaté le 2026-12-03 (Fast DDS / Humble) : la découverte échoue complètement
+  si la liste contient une adresse SANS ROUTE (ex. câble USB débranché) ou trop
+  d'adresses sans machine (~8 et plus). Garder la liste courte et routable.
+  Utilisé par : docker/run.sh (ROBOT=1) et ~/.bashrc de la Jetson
+  (FASTRTPS_DEFAULT_PROFILES_FILE). Inutile sur le Wi-Fi du robot Robot-UGM
+  (docs/materiel/reseau.md, option C) : le multicast y passe.
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <participant profile_name="unicast_peers" is_default_profile="true">
+    <rtps>
+      <builtin>
+        <initialPeersList>
+          <!-- Processus locaux -->
+          <locator><udpv4><address>127.0.0.1</address></udpv4></locator>
+          <!-- Multicast standard de ROS 2 : garde la découverte habituelle là où le
+               multicast passe (câble USB, futur réseau dédié). Ne PAS lister les
+               adresses du câble USB : sans câble (pas de route), la découverte échoue. -->
+          <locator><udpv4><address>239.255.0.1</address></udpv4></locator>
+          <!-- Partage de connexion iPhone (adresses DHCP attribuées le 2026-12-03, à
+               mettre à jour si elles changent : ip -br addr / nmcli) -->
+          <locator><udpv4><address>172.20.10.2</address></udpv4></locator>  <!-- Jetson -->
+          <locator><udpv4><address>172.20.10.9</address></udpv4></locator>  <!-- PC -->
+        </initialPeersList>
+      </builtin>
+    </rtps>
+  </participant>
+</profiles>

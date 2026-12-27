@@ -1,0 +1,6 @@
+# Zones interdites au robot (Nav2 KeepoutFilter), dans le repère de labo_2026-12-10.yaml.
+# Lues par robot_nav/zones_vers_masque.py au lancement de la navigation.
+marge: 0.10           # m autour de chaque zone (plateau qui dépasse des panneaux, non mesuré)
+zones:
+  - nom: table centrale   # panneaux vus par le LiDAR (à 10 cm du sol) ; plateau invisible pour lui
+    points: [[0.32, 0.88], [0.05, 2.39], [2.86, 2.88], [3.13, 1.38]]

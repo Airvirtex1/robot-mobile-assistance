@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>robot_slam</name>
+  <version>0.1.0</version>
+  <description>Cartographie (SLAM) du robot réel : rééchantillonnage du LDS-02 et slam_toolbox.</description>
+  <maintainer email="noreply@example.com">Matéo Repulles</maintainer>
+  <license>MIT</license>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>turtlebot3_cartographer</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>
